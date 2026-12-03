@@ -98,7 +98,7 @@
     }
 
     .pop-in {
-      animation: popIn 0.36s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      animation: popIn 0.34s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     }
 
     #pitchCanvas {
@@ -145,7 +145,7 @@
       </svg>
     </button>
 
-    <!-- Status de conexão MQTT -->
+    <!-- Status de conexão -->
     <div id="homeNetStatus" class="mb-4 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full wl-panel text-xs font-semibold text-slate-300">
       <span id="homeNetDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
       <span id="homeNetText">Conectando à sala da festa (Wi-Fi e 4G/5G)...</span>
@@ -192,7 +192,7 @@
         WL GOL A <span class="text-orange-500">GOL</span>
       </h1>
       <p class="text-xs sm:text-sm text-slate-400 mt-1">
-        Arena da Festa • Sala Única 26+ Jogadores • Wi-Fi &amp; 4G/5G
+        Arena Vertical da Festa • Sala Única 26+ Jogadores • Wi-Fi &amp; 4G/5G
       </p>
 
       <div class="mt-4 inline-flex items-center gap-3 px-4 py-2 rounded-2xl bg-black/55 border border-orange-500/20 text-xs text-slate-300">
@@ -287,39 +287,39 @@
   </section>
 
   <!-- ===================================================================== -->
-  <!-- TELA 3: PARTIDA GOL A GOL (CAMPO HORIZONTAL + PLACAR + DESISTIR)      -->
+  <!-- TELA 3: PARTIDA GOL A GOL VERTICAL (GOLS NO TOPO E NA BASE)           -->
   <!-- ===================================================================== -->
-  <section id="screenMatch" class="hidden flex-1 flex flex-col items-center justify-between p-2 sm:p-4 max-w-5xl w-full mx-auto">
+  <section id="screenMatch" class="hidden flex-1 flex flex-col items-center justify-between p-2 sm:p-4 max-w-xl w-full mx-auto">
     <!-- Barra superior com placar, cronômetro e desistência -->
-    <div class="w-full wl-panel rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5 flex items-center justify-between gap-2 mb-2">
-      <div class="flex items-center gap-2 min-w-0 flex-1">
-        <span class="w-3 h-3 rounded-full bg-orange-500 shrink-0 shadow-[0_0_10px_#ff6b00]"></span>
-        <span id="hudP1Name" class="font-bold text-xs sm:text-sm text-orange-300 truncate">Jogador 1</span>
+    <div class="w-full wl-panel rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 flex items-center justify-between gap-2 mb-2">
+      <div class="flex items-center gap-1.5 min-w-0 flex-1">
+        <span class="w-2.5 h-2.5 rounded-full bg-orange-500 shrink-0 shadow-[0_0_10px_#ff6b00]"></span>
+        <span id="hudP1Name" class="font-bold text-xs text-orange-300 truncate">Jogador 1</span>
       </div>
 
-      <div class="flex items-center gap-3 sm:gap-5 px-3.5 py-1 rounded-xl bg-black/75 border border-orange-500/35 shrink-0">
-        <span id="hudP1Score" class="font-display font-black text-xl sm:text-2xl text-orange-400">0</span>
+      <div class="flex items-center gap-2.5 sm:gap-4 px-3 py-1 rounded-xl bg-black/75 border border-orange-500/35 shrink-0">
+        <span id="hudP1Score" class="font-display font-black text-lg sm:text-xl text-orange-400">0</span>
         <div class="text-center">
-          <div id="hudClock" class="font-display font-black text-sm sm:text-base text-amber-300 tracking-wider">02:00</div>
-          <div class="text-[9px] uppercase tracking-widest text-slate-500 font-bold">TEMPO</div>
+          <div id="hudClock" class="font-display font-black text-xs sm:text-sm text-amber-300 tracking-wider">02:00</div>
+          <div class="text-[8px] uppercase tracking-widest text-slate-500 font-bold">TEMPO</div>
         </div>
-        <span id="hudP2Score" class="font-display font-black text-xl sm:text-2xl text-sky-400">0</span>
+        <span id="hudP2Score" class="font-display font-black text-lg sm:text-xl text-sky-400">0</span>
       </div>
 
-      <div class="flex items-center justify-end gap-2 min-w-0 flex-1">
-        <span id="hudP2Name" class="font-bold text-xs sm:text-sm text-sky-300 truncate hidden sm:inline">Jogador 2</span>
+      <div class="flex items-center justify-end gap-1.5 min-w-0 flex-1">
+        <span id="hudP2Name" class="font-bold text-xs text-sky-300 truncate hidden sm:inline">Jogador 2</span>
         <button
           id="btnForfeitGame"
           type="button"
-          class="px-2.5 py-1.5 rounded-lg bg-rose-950/80 hover:bg-rose-600 text-rose-200 hover:text-white border border-rose-500/40 text-[11px] font-bold transition shrink-0 cursor-pointer"
+          class="px-2 py-1.5 rounded-lg bg-rose-950/80 hover:bg-rose-600 text-rose-200 hover:text-white border border-rose-500/40 text-[10px] sm:text-[11px] font-bold transition shrink-0 cursor-pointer"
         >
-          Desistir da Partida
+          Desistir
         </button>
       </div>
     </div>
 
-    <!-- Área do campo -->
-    <div id="pitchContainer" class="relative w-full flex-1 flex items-center justify-center min-h-[270px] sm:min-h-[380px]">
+    <!-- Área vertical do campo -->
+    <div id="pitchContainer" class="relative w-full flex-1 flex items-center justify-center min-h-[380px]">
       <canvas id="pitchCanvas"></canvas>
 
       <!-- Contagem regressiva sincronizada de 5 segundos -->
@@ -330,8 +330,8 @@
         <div id="countdownValue" class="pop-in font-display font-black text-7xl sm:text-8xl text-white drop-shadow-[0_0_26px_rgba(255,107,0,0.9)]">
           5
         </div>
-        <p class="text-xs sm:text-sm text-slate-300 mt-4 max-w-sm">
-          Arraste o dedo (ou use WASD / Setas) para defender seu gol e balançar a rede adversária!
+        <p class="text-xs sm:text-sm text-slate-300 mt-4 max-w-xs">
+          Arraste o dedo no campo (ou use WASD / Setas) para defender seu gol e fazer gols!
         </p>
       </div>
 
@@ -347,15 +347,15 @@
     </div>
 
     <!-- Rodapé de controles e áudio -->
-    <div class="w-full flex items-center justify-between gap-3 mt-2 text-xs text-slate-400">
+    <div class="w-full flex items-center justify-between gap-2 mt-2 text-[11px] text-slate-400">
       <button
         id="btnSoundToggle"
         type="button"
-        class="px-3.5 py-2 rounded-xl wl-panel border border-zinc-700 hover:border-orange-500/50 text-slate-200 font-bold transition cursor-pointer"
+        class="px-3 py-1.5 rounded-xl wl-panel border border-zinc-700 hover:border-orange-500/50 text-slate-200 font-bold transition cursor-pointer"
       >
         🔊 Som: Ligado
       </button>
-      <span class="text-right">Toque/arraste no campo ou use WASD / Setas</span>
+      <span class="text-right truncate">Arraste no campo ou use WASD / Setas</span>
     </div>
   </section>
 
@@ -552,7 +552,7 @@
           <input
             id="settingsDurationMinInput"
             type="number"
-            min="1"
+            min="0.5"
             max="30"
             step="0.5"
             value="2"
@@ -621,7 +621,7 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- LÓGICA PRINCIPAL: REDE MQTT + SALA ÚNICA + DUELO GOL A GOL + ÁUDIO     -->
+  <!-- LÓGICA PRINCIPAL: REDE MQTT + SALA ÚNICA + CAMPO VERTICAL + ÁUDIO    -->
   <!-- ===================================================================== -->
   <script>
     (function () {
@@ -629,7 +629,7 @@
 
       // Tópicos exclusivos da sala única da festa para descoberta instantânea
       // em redes iguais ou distintas (Wi-Fi + 4G/5G)
-      const ROOM_NAMESPACE = "wl-gol-a-gol-festa-2026-v1";
+      const ROOM_NAMESPACE = "wl-gol-a-gol-festa-2026-v2";
       const TOPIC_PRESENCE = `${ROOM_NAMESPACE}/presence`;
       const TOPIC_SIGNAL = `${ROOM_NAMESPACE}/signal`;
       const TOPIC_SETTINGS = `${ROOM_NAMESPACE}/settings`;
@@ -640,13 +640,15 @@
         "wss://broker.hivemq.com:8884/mqtt"
       ];
 
-      const STORAGE_SETTINGS_KEY = "wl_gol_a_gol_settings_v1";
+      const STORAGE_SETTINGS_KEY = "wl_gol_a_gol_settings_v2";
 
-      // Dimensões lógicas do campo horizontal de Gol a Gol
-      const WORLD_W = 1200;
-      const WORLD_H = 720;
+      // Dimensões lógicas do campo VERTICAL de Gol a Gol
+      // Gol 1 (topo): defendido pelo Jogador 1 (P1), marcado pelo Jogador 2 (P2)
+      // Gol 2 (base): defendido pelo Jogador 2 (P2), marcado pelo Jogador 1 (P1)
+      const WORLD_W = 720;
+      const WORLD_H = 1200;
       const WALL_PAD = 28;
-      const GOAL_HEIGHT = 210;
+      const GOAL_WIDTH = 216;
       const GOAL_DEPTH = 42;
       const PLAYER_RADIUS = 38;
       const BALL_RADIUS = 22;
@@ -675,18 +677,20 @@
         players: new Map(),
 
         // Desafio ativo
-        challenge: null, // { id, role: "challenger" | "challenged", peerId, peerName, timerId, secondsLeft }
+        challenge: null,
 
         // Partida ativa
         match: null,
 
-        // Timers
+        // Timers e controle de baixa latência
         heartbeatTimer: null,
         pruneTimer: null,
         matchTickTimer: null,
         connWatchdogTimer: null,
         lastRemoteMatchPacketAt: 0,
-        lastDisconnectNoticeAt: 0
+        lastDisconnectNoticeAt: 0,
+        lastSeqSent: 0,
+        lastSeqReceived: 0
       };
 
       // Carrega configurações salvas localmente como base inicial
@@ -756,7 +760,7 @@
               osc.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), start + duration);
             }
             gain.gain.setValueAtTime(0.001, start);
-            gain.gain.linearRampToValueAtTime(gainVal, start + 0.012);
+            gain.gain.linearRampToValueAtTime(gainVal, start + 0.01);
             gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
             osc.connect(gain);
             gain.connect(ctx.destination);
@@ -766,23 +770,23 @@
         },
         playKick(intensity = 0.8) {
           const k = Math.max(0.3, Math.min(1.4, intensity));
-          this.playTone(155 * k, "triangle", 0.11, Math.min(0.38, 0.22 * k), 52, 0);
+          this.playTone(155 * k, "triangle", 0.1, Math.min(0.38, 0.22 * k), 52, 0);
           this.playTone(320 * k, "sine", 0.06, Math.min(0.22, 0.12 * k), 110, 0);
         },
         playPost() {
-          this.playTone(420, "square", 0.08, 0.14, 180, 0);
+          this.playTone(420, "square", 0.07, 0.14, 180, 0);
         },
         playCountdown(isGo = false) {
           if (isGo) {
-            this.playTone(660, "triangle", 0.12, 0.26, 880, 0);
-            this.playTone(990, "triangle", 0.25, 0.3, 1320, 0.1);
+            this.playTone(660, "triangle", 0.11, 0.26, 880, 0);
+            this.playTone(990, "triangle", 0.24, 0.3, 1320, 0.09);
           } else {
-            this.playTone(520, "sine", 0.13, 0.22, 580, 0);
+            this.playTone(520, "sine", 0.12, 0.22, 580, 0);
           }
         },
         playWhistle() {
-          this.playTone(2780, "sine", 0.14, 0.22, 2960, 0);
-          this.playTone(2860, "sine", 0.34, 0.24, 2320, 0.15);
+          this.playTone(2780, "sine", 0.13, 0.22, 2960, 0);
+          this.playTone(2860, "sine", 0.32, 0.24, 2320, 0.14);
         },
         playChallengeAlert() {
           this.playTone(587.33, "triangle", 0.13, 0.25, null, 0);
@@ -790,7 +794,6 @@
           this.playTone(987.77, "triangle", 0.26, 0.28, null, 0.24);
         },
         playGoalCheer() {
-          // Fanfarra vibrante de gol + apito comemorativo + vibração
           this.playTone(120, "sine", 0.32, 0.36, 42, 0);
           const fanfare = [
             { f: 523.25, d: 0.13, t: 0.05 },
@@ -829,8 +832,8 @@
         setTimeout(() => {
           el.style.opacity = "0";
           el.style.transform = "translateY(-8px)";
-          setTimeout(() => el.remove(), 280);
-        }, 3200);
+          setTimeout(() => el.remove(), 260);
+        }, 2800);
       }
 
       function escapeHtml(text) {
@@ -907,12 +910,11 @@
           }
         }, 2500);
 
-        // Tolerância ampla para evitar avisos falsos de oscilação de sinal
         state.pruneTimer = setInterval(() => {
           const now = Date.now();
           let changed = false;
           state.players.forEach((p, id) => {
-            if (id !== state.myId && !p.isTest && now - p.lastSeen > 18000) {
+            if (id !== state.myId && !p.isTest && now - p.lastSeen > 20000) {
               state.players.delete(id);
               changed = true;
             }
@@ -923,14 +925,15 @@
           }
         }, 4000);
 
+        // Watchdog com tolerância alta para evitar avisos falsos de oscilação
         state.connWatchdogTimer = setInterval(() => {
           if (state.screen !== "match" || !state.match || state.match.ended) return;
           if (state.match.isTestOpponent) return;
           const now = Date.now();
           const silentMs = now - state.lastRemoteMatchPacketAt;
-          if (silentMs > 12500 && now - state.lastDisconnectNoticeAt > 12000) {
+          if (silentMs > 15000 && now - state.lastDisconnectNoticeAt > 15000) {
             state.lastDisconnectNoticeAt = now;
-            showToast("Sem resposta do oponente há mais de 12s. Aguardando conexão...", "warn");
+            showToast("Sem pacotes do adversário há 15s. Mantendo conexão...", "warn");
           }
         }, 3000);
       }
@@ -953,9 +956,9 @@
           const client = mqtt.connect(url, {
             clientId: `${ROOM_NAMESPACE}_${state.myId}_${Math.random().toString(16).slice(2, 6)}`,
             clean: true,
-            reconnectPeriod: 3500,
-            connectTimeout: 8000,
-            keepalive: 25
+            reconnectPeriod: 2000,
+            connectTimeout: 6000,
+            keepalive: 20
           });
 
           state.mqttClient = client;
@@ -984,19 +987,13 @@
           });
 
           client.on("close", () => {
-            const wasConnected = state.mqttConnected;
             state.mqttConnected = false;
-            updateConnectionStatusUI("Conexão interrompida. Tentando reconectar...", "amber");
-            if (wasConnected && Date.now() - state.lastDisconnectNoticeAt > 12000) {
-              state.lastDisconnectNoticeAt = Date.now();
-              showToast("Conexão com a rede caiu. Reconectando automaticamente...", "warn");
-            }
+            updateConnectionStatusUI("Reconectando automaticamente...", "amber");
           });
 
           client.on("error", () => {
-            // Se o primeiro broker falhar na conexão inicial, tenta o próximo automaticamente
             if (!state.mqttConnected && idx + 1 < BROKERS.length) {
-              setTimeout(() => connectMqttBroker(idx + 1), 1200);
+              setTimeout(() => connectMqttBroker(idx + 1), 1000);
             }
           });
 
@@ -1188,7 +1185,7 @@
       function getActiveRoomPlayers() {
         const now = Date.now();
         return Array.from(state.players.values())
-          .filter((p) => p.isTest || p.id === state.myId || now - p.lastSeen < 18000)
+          .filter((p) => p.isTest || p.id === state.myId || now - p.lastSeen < 20000)
           .sort((a, b) => {
             if (a.id === state.myId) return -1;
             if (b.id === state.myId) return 1;
@@ -1444,7 +1441,7 @@
               startAtEpoch: Date.now() + 5100,
               isTestOpponent: true
             });
-          }, 900);
+          }, 800);
           return;
         }
 
@@ -1579,7 +1576,8 @@
         publishMessage(TOPIC_SIGNAL, {
           kind: "CHALLENGE_DECLINE",
           challengeId: ch.id,
-          fromId: state.myName ? state.myName : "Jogador",
+          fromId: state.myId,
+          fromName: state.myName || "Jogador",
           toId: ch.peerId
         });
 
@@ -1632,7 +1630,7 @@
       });
 
       // =====================================================================
-      // JOGO GOL A GOL SINCRONIZADO (P1 AUTORITATIVO + P2 INTERPOLADO)
+      // JOGO GOL A GOL VERTICAL SINCRONIZADO (BAIXA LATÊNCIA)
       // =====================================================================
       const canvas = document.getElementById("pitchCanvas");
       const ctx = canvas.getContext("2d");
@@ -1641,8 +1639,9 @@
         rafId: null,
         lastFrameMs: 0,
         lastCountdownLabel: "",
-        p1: { x: 210, y: WORLD_H / 2, vx: 0, vy: 0, prevX: 210, prevY: WORLD_H / 2 },
-        p2: { x: WORLD_W - 210, y: WORLD_H / 2, vx: 0, vy: 0, targetX: WORLD_W - 210, targetY: WORLD_H / 2 },
+        // P1 fica na metade superior do campo vertical; P2 na metade inferior
+        p1: { x: WORLD_W / 2, y: 230, vx: 0, vy: 0, prevX: WORLD_W / 2, prevY: 230, targetX: WORLD_W / 2, targetY: 230 },
+        p2: { x: WORLD_W / 2, y: WORLD_H - 230, vx: 0, vy: 0, prevX: WORLD_W / 2, prevY: WORLD_H - 230, targetX: WORLD_W / 2, targetY: WORLD_H - 230 },
         ball: { x: WORLD_W / 2, y: WORLD_H / 2, vx: 0, vy: 0, targetX: WORLD_W / 2, targetY: WORLD_H / 2 },
         sparks: [],
         pointerDragging: false,
@@ -1650,9 +1649,12 @@
       };
 
       function startMatch(cfg) {
+        state.lastSeqSent = 0;
+        state.lastSeqReceived = 0;
+
         state.match = {
           id: cfg.matchId,
-          role: cfg.role, // "p1" (quem desafiou, controla física) ou "p2" (desafiado)
+          role: cfg.role, // "p1" (topo, controla física) ou "p2" (base)
           p1Id: cfg.p1Id,
           p1Name: cfg.p1Name,
           p2Id: cfg.p2Id,
@@ -1670,8 +1672,8 @@
         state.lastRemoteMatchPacketAt = Date.now();
         state.lastDisconnectNoticeAt = 0;
 
-        sim.p1 = { x: 210, y: WORLD_H / 2, vx: 0, vy: 0, prevX: 210, prevY: WORLD_H / 2 };
-        sim.p2 = { x: WORLD_W - 210, y: WORLD_H / 2, vx: 0, vy: 0, targetX: WORLD_W - 210, targetY: WORLD_H / 2 };
+        sim.p1 = { x: WORLD_W / 2, y: 230, vx: 0, vy: 0, prevX: WORLD_W / 2, prevY: 230, targetX: WORLD_W / 2, targetY: 230 };
+        sim.p2 = { x: WORLD_W / 2, y: WORLD_H - 230, vx: 0, vy: 0, prevX: WORLD_W / 2, prevY: WORLD_H - 230, targetX: WORLD_W / 2, targetY: WORLD_H - 230 };
         sim.ball = { x: WORLD_W / 2, y: WORLD_H / 2, vx: 0, vy: 0, targetX: WORLD_W / 2, targetY: WORLD_H / 2 };
         sim.sparks = [];
         sim.lastCountdownLabel = "";
@@ -1689,9 +1691,11 @@
         subscribeMatchTopic(cfg.matchId);
 
         if (state.matchTickTimer) clearInterval(state.matchTickTimer);
+        // Envio rápido para reduzir delay perceptível durante o duelo
+        const tickMs = cfg.role === "p1" ? 35 : 40;
         state.matchTickTimer = setInterval(() => {
           sendMatchSyncPacket();
-        }, 50);
+        }, tickMs);
 
         if (sim.rafId) cancelAnimationFrame(sim.rafId);
         sim.lastFrameMs = performance.now();
@@ -1701,12 +1705,17 @@
       function sendMatchSyncPacket() {
         const m = state.match;
         if (!m || m.ended) return;
+        const seq = ++state.lastSeqSent;
 
         if (m.role === "p1") {
+          const elapsedSec = Math.max(0, (Date.now() - m.startAtEpoch) / 1000);
+          const remainingSec = Math.max(0, m.durationSec - elapsedSec);
+
           publishMessage(`${TOPIC_MATCH_PREFIX}${m.id}`, {
             kind: "P1_STATE",
             matchId: m.id,
             senderId: state.myId,
+            seq,
             p1: { x: Math.round(sim.p1.x), y: Math.round(sim.p1.y) },
             ball: {
               x: Math.round(sim.ball.x),
@@ -1716,6 +1725,7 @@
             },
             p1Score: m.p1Score,
             p2Score: m.p2Score,
+            remainingSec: Math.round(remainingSec * 10) / 10,
             sentAt: Date.now()
           });
         } else {
@@ -1723,6 +1733,7 @@
             kind: "P2_STATE",
             matchId: m.id,
             senderId: state.myId,
+            seq,
             p2: { x: Math.round(sim.p2.x), y: Math.round(sim.p2.y) },
             sentAt: Date.now()
           });
@@ -1733,21 +1744,40 @@
         const m = state.match;
         if (!m || m.ended || msg.matchId !== m.id || msg.senderId === state.myId) return;
 
+        // Descarta pacotes atrasados fora de ordem para evitar "efeito elástico" / delay
+        if (typeof msg.seq === "number" && msg.seq <= state.lastSeqReceived && msg.kind !== "GOAL_EVENT" && msg.kind !== "MATCH_END") {
+          return;
+        }
+        if (typeof msg.seq === "number") {
+          state.lastSeqReceived = msg.seq;
+        }
+
         state.lastRemoteMatchPacketAt = Date.now();
 
         if (msg.kind === "P2_STATE" && m.role === "p1" && msg.p2) {
-          sim.p2.targetX = clampCoord(msg.p2.x, WORLD_W / 2 + PLAYER_RADIUS + 10, WORLD_W - WALL_PAD - PLAYER_RADIUS);
-          sim.p2.targetY = clampCoord(msg.p2.y, WALL_PAD + PLAYER_RADIUS, WORLD_H - WALL_PAD - PLAYER_RADIUS);
+          sim.p2.targetX = clampCoord(msg.p2.x, WALL_PAD + PLAYER_RADIUS, WORLD_W - WALL_PAD - PLAYER_RADIUS);
+          sim.p2.targetY = clampCoord(msg.p2.y, WORLD_H / 2 + PLAYER_RADIUS + 10, WORLD_H - WALL_PAD - PLAYER_RADIUS);
         } else if (msg.kind === "P1_STATE" && m.role === "p2") {
           if (msg.p1) {
-            sim.p1.targetX = clampCoord(msg.p1.x, WALL_PAD + PLAYER_RADIUS, WORLD_W / 2 - PLAYER_RADIUS - 10);
-            sim.p1.targetY = clampCoord(msg.p1.y, WALL_PAD + PLAYER_RADIUS, WORLD_H - WALL_PAD - PLAYER_RADIUS);
+            sim.p1.targetX = clampCoord(msg.p1.x, WALL_PAD + PLAYER_RADIUS, WORLD_W - WALL_PAD - PLAYER_RADIUS);
+            sim.p1.targetY = clampCoord(msg.p1.y, WALL_PAD + PLAYER_RADIUS, WORLD_H / 2 - PLAYER_RADIUS - 10);
           }
           if (msg.ball) {
+            const dx = msg.ball.x - sim.ball.x;
+            const dy = msg.ball.y - sim.ball.y;
+            const jumpDist = Math.hypot(dx, dy);
             sim.ball.targetX = msg.ball.x;
             sim.ball.targetY = msg.ball.y;
             sim.ball.vx = msg.ball.vx;
             sim.ball.vy = msg.ball.vy;
+            // Se a bola saltou muito (ex: rebote rápido ou saída de bola), alinha direto sem arrasto
+            if (jumpDist > 130) {
+              sim.ball.x = msg.ball.x;
+              sim.ball.y = msg.ball.y;
+            }
+          }
+          if (typeof msg.remainingSec === "number" && Date.now() >= m.startAtEpoch) {
+            document.getElementById("hudClock").textContent = formatClock(msg.remainingSec);
           }
           if (typeof msg.p1Score === "number" && typeof msg.p2Score === "number") {
             const scored = msg.p1Score > m.p1Score || msg.p2Score > m.p2Score;
@@ -1791,20 +1821,20 @@
         banner.classList.remove("hidden");
         setTimeout(() => {
           banner.classList.add("hidden");
-        }, 1450);
+        }, 1350);
       }
 
       function addSparks(x, y, color, count) {
         for (let i = 0; i < count; i++) {
           const angle = Math.random() * Math.PI * 2;
-          const speed = 180 + Math.random() * 680;
+          const speed = 190 + Math.random() * 720;
           sim.sparks.push({
             x,
             y,
             vx: Math.cos(angle) * speed,
             vy: Math.sin(angle) * speed,
-            life: 0.4 + Math.random() * 0.35,
-            maxLife: 0.75,
+            life: 0.36 + Math.random() * 0.3,
+            maxLife: 0.66,
             color
           });
         }
@@ -1817,7 +1847,7 @@
       function moveLocalPlayerByKeys(dt) {
         const m = state.match;
         if (!m || m.ended) return;
-        const speed = 1080 * dt;
+        const speed = 1140 * dt;
         let dx = 0;
         let dy = 0;
         if (sim.keys.left) dx -= speed;
@@ -1827,11 +1857,11 @@
         if (dx === 0 && dy === 0) return;
 
         if (m.role === "p1") {
-          sim.p1.x = clampCoord(sim.p1.x + dx, WALL_PAD + PLAYER_RADIUS, WORLD_W / 2 - PLAYER_RADIUS - 8);
-          sim.p1.y = clampCoord(sim.p1.y + dy, WALL_PAD + PLAYER_RADIUS, WORLD_H - WALL_PAD - PLAYER_RADIUS);
+          sim.p1.x = clampCoord(sim.p1.x + dx, WALL_PAD + PLAYER_RADIUS, WORLD_W - WALL_PAD - PLAYER_RADIUS);
+          sim.p1.y = clampCoord(sim.p1.y + dy, WALL_PAD + PLAYER_RADIUS, WORLD_H / 2 - PLAYER_RADIUS - 8);
         } else {
-          sim.p2.x = clampCoord(sim.p2.x + dx, WORLD_W / 2 + PLAYER_RADIUS + 8, WORLD_W - WALL_PAD - PLAYER_RADIUS);
-          sim.p2.y = clampCoord(sim.p2.y + dy, WALL_PAD + PLAYER_RADIUS, WORLD_H - WALL_PAD - PLAYER_RADIUS);
+          sim.p2.x = clampCoord(sim.p2.x + dx, WALL_PAD + PLAYER_RADIUS, WORLD_W - WALL_PAD - PLAYER_RADIUS);
+          sim.p2.y = clampCoord(sim.p2.y + dy, WORLD_H / 2 + PLAYER_RADIUS + 8, WORLD_H - WALL_PAD - PLAYER_RADIUS);
         }
       }
 
@@ -1870,7 +1900,9 @@
 
           const elapsedSec = Math.max(0, (Date.now() - m.startAtEpoch) / 1000);
           const remainingSec = Math.max(0, m.durationSec - elapsedSec);
-          document.getElementById("hudClock").textContent = formatClock(remainingSec);
+          if (m.role === "p1") {
+            document.getElementById("hudClock").textContent = formatClock(remainingSec);
+          }
 
           if (remainingSec <= 0 && m.role === "p1") {
             let winnerId = "draw";
@@ -1898,59 +1930,64 @@
         sim.p1.prevX = sim.p1.x;
         sim.p1.prevY = sim.p1.y;
 
+        sim.p2.vx = (sim.p2.x - sim.p2.prevX) / dt;
+        sim.p2.vy = (sim.p2.y - sim.p2.prevY) / dt;
+        sim.p2.prevX = sim.p2.x;
+        sim.p2.prevY = sim.p2.y;
+
         if (m.role === "p1") {
           if (m.isTestOpponent && msUntilStart <= 0) {
             updateTestBotPaddle(dt);
           } else {
-            sim.p2.x += (sim.p2.targetX - sim.p2.x) * Math.min(1, dt * 24);
-            sim.p2.y += (sim.p2.targetY - sim.p2.y) * Math.min(1, dt * 24);
+            sim.p2.x += (sim.p2.targetX - sim.p2.x) * Math.min(1, dt * 32);
+            sim.p2.y += (sim.p2.targetY - sim.p2.y) * Math.min(1, dt * 32);
           }
 
           if (msUntilStart <= 0 && Date.now() >= m.goalCooldownUntil) {
             updateAuthoritativeBallPhysics(dt);
           }
         } else {
-          // Jogador p2 suaviza o movimento remoto de p1 e da bola
-          if (typeof sim.p1.targetX === "number") {
-            sim.p1.x += (sim.p1.targetX - sim.p1.x) * Math.min(1, dt * 24);
-            sim.p1.y += (sim.p1.targetY - sim.p1.y) * Math.min(1, dt * 24);
-          }
+          // Jogador p2 recebe posição de p1 e previsão + correção rápida da bola
+          sim.p1.x += (sim.p1.targetX - sim.p1.x) * Math.min(1, dt * 32);
+          sim.p1.y += (sim.p1.targetY - sim.p1.y) * Math.min(1, dt * 32);
+
           sim.ball.x += sim.ball.vx * dt;
           sim.ball.y += sim.ball.vy * dt;
-          sim.ball.x += (sim.ball.targetX - sim.ball.x) * Math.min(1, dt * 18);
-          sim.ball.y += (sim.ball.targetY - sim.ball.y) * Math.min(1, dt * 18);
+          sim.ball.x += (sim.ball.targetX - sim.ball.x) * Math.min(1, dt * 26);
+          sim.ball.y += (sim.ball.targetY - sim.ball.y) * Math.min(1, dt * 26);
         }
 
         updateSparks(dt);
-        drawPitchScene();
+        drawVerticalPitchScene();
         sim.rafId = requestAnimationFrame(stepMatchFrame);
       }
 
-      function launchKickoffBall(dirX) {
-        const angle = (Math.random() * 0.65 - 0.325);
-        const speed = 760;
+      // Saída de bola na vertical (dirY: -1 para cima, +1 para baixo)
+      function launchKickoffBall(dirY) {
+        const angleSpread = (Math.random() * 0.65 - 0.325);
+        const speed = 820;
         sim.ball.x = WORLD_W / 2;
         sim.ball.y = WORLD_H / 2;
         sim.ball.targetX = WORLD_W / 2;
         sim.ball.targetY = WORLD_H / 2;
-        sim.ball.vx = Math.cos(angle) * speed * dirX;
-        sim.ball.vy = Math.sin(angle) * speed;
+        sim.ball.vx = Math.sin(angleSpread) * speed;
+        sim.ball.vy = Math.cos(angleSpread) * speed * dirY;
       }
 
       function updateTestBotPaddle(dt) {
-        const goalX = WORLD_W - WALL_PAD - PLAYER_RADIUS - 12;
-        let desiredX = goalX;
-        let desiredY = WORLD_H / 2;
+        const goalY = WORLD_H - WALL_PAD - PLAYER_RADIUS - 12;
+        let desiredX = WORLD_W / 2;
+        let desiredY = goalY;
 
-        if (sim.ball.x > WORLD_W * 0.46) {
-          desiredX = clampCoord(sim.ball.x - 36, WORLD_W / 2 + PLAYER_RADIUS + 14, WORLD_W - WALL_PAD - PLAYER_RADIUS);
-          desiredY = clampCoord(sim.ball.y, WALL_PAD + PLAYER_RADIUS, WORLD_H - WALL_PAD - PLAYER_RADIUS);
+        if (sim.ball.y > WORLD_H * 0.45) {
+          desiredX = clampCoord(sim.ball.x, WALL_PAD + PLAYER_RADIUS, WORLD_W - WALL_PAD - PLAYER_RADIUS);
+          desiredY = clampCoord(sim.ball.y + 34, WORLD_H / 2 + PLAYER_RADIUS + 14, WORLD_H - WALL_PAD - PLAYER_RADIUS);
         } else {
-          desiredY = clampCoord(sim.ball.y * 0.72 + (WORLD_H / 2) * 0.28, WORLD_H / 2 - GOAL_HEIGHT * 0.48, WORLD_H / 2 + GOAL_HEIGHT * 0.48);
+          desiredX = clampCoord(sim.ball.x * 0.75 + (WORLD_W / 2) * 0.25, WORLD_W / 2 - GOAL_WIDTH * 0.48, WORLD_W / 2 + GOAL_WIDTH * 0.48);
         }
 
-        sim.p2.x += (desiredX - sim.p2.x) * Math.min(1, dt * 7.8);
-        sim.p2.y += (desiredY - sim.p2.y) * Math.min(1, dt * 7.8);
+        sim.p2.x += (desiredX - sim.p2.x) * Math.min(1, dt * 8.2);
+        sim.p2.y += (desiredY - sim.p2.y) * Math.min(1, dt * 8.2);
       }
 
       function updateAuthoritativeBallPhysics(dt) {
@@ -1959,56 +1996,56 @@
         b.y += b.vy * dt;
 
         // Atrito leve para manter disputas rápidas e acirradas
-        const friction = Math.pow(0.9965, dt * 60);
+        const friction = Math.pow(0.9968, dt * 60);
         b.vx *= friction;
         b.vy *= friction;
 
-        // Mantém piso mínimo de velocidade para não ficar lenta
+        // Piso mínimo de velocidade para partidas intensas
         const currentSpeed = Math.hypot(b.vx, b.vy);
-        if (currentSpeed > 15 && currentSpeed < 490) {
-          const ratio = 490 / currentSpeed;
+        if (currentSpeed > 15 && currentSpeed < 520) {
+          const ratio = 520 / currentSpeed;
           b.vx *= ratio;
           b.vy *= ratio;
         }
 
-        // Tabelas superior e inferior
-        if (b.y - BALL_RADIUS < WALL_PAD) {
-          b.y = WALL_PAD + BALL_RADIUS;
-          b.vy = Math.abs(b.vy) * 0.99;
+        // Laterais esquerda e direita do campo vertical
+        if (b.x - BALL_RADIUS < WALL_PAD) {
+          b.x = WALL_PAD + BALL_RADIUS;
+          b.vx = Math.abs(b.vx) * 0.99;
           AudioEngine.playPost();
           addSparks(b.x, b.y, "#ffffff", 6);
-        } else if (b.y + BALL_RADIUS > WORLD_H - WALL_PAD) {
-          b.y = WORLD_H - WALL_PAD - BALL_RADIUS;
-          b.vy = -Math.abs(b.vy) * 0.99;
+        } else if (b.x + BALL_RADIUS > WORLD_W - WALL_PAD) {
+          b.x = WORLD_W - WALL_PAD - BALL_RADIUS;
+          b.vx = -Math.abs(b.vx) * 0.99;
           AudioEngine.playPost();
           addSparks(b.x, b.y, "#ffffff", 6);
         }
 
-        const goalTop = (WORLD_H - GOAL_HEIGHT) / 2;
-        const goalBottom = (WORLD_H + GOAL_HEIGHT) / 2;
-        const insideGoalMouth = b.y - BALL_RADIUS * 0.45 > goalTop && b.y + BALL_RADIUS * 0.45 < goalBottom;
+        const goalLeft = (WORLD_W - GOAL_WIDTH) / 2;
+        const goalRight = (WORLD_W + GOAL_WIDTH) / 2;
+        const insideGoalMouth = b.x - BALL_RADIUS * 0.42 > goalLeft && b.x + BALL_RADIUS * 0.42 < goalRight;
 
-        // Linha de fundo esquerda (Gol do Jogador 2)
-        if (b.x - BALL_RADIUS < WALL_PAD) {
+        // Linha do topo (Gol do Jogador 2)
+        if (b.y - BALL_RADIUS < WALL_PAD) {
           if (insideGoalMouth) {
             registerGoal("p2");
             return;
           } else {
-            b.x = WALL_PAD + BALL_RADIUS;
-            b.vx = Math.abs(b.vx) * 0.99;
+            b.y = WALL_PAD + BALL_RADIUS;
+            b.vy = Math.abs(b.vy) * 0.99;
             AudioEngine.playPost();
             addSparks(b.x, b.y, "#ffffff", 7);
           }
         }
 
-        // Linha de fundo direita (Gol do Jogador 1)
-        if (b.x + BALL_RADIUS > WORLD_W - WALL_PAD) {
+        // Linha da base (Gol do Jogador 1)
+        if (b.y + BALL_RADIUS > WORLD_H - WALL_PAD) {
           if (insideGoalMouth) {
             registerGoal("p1");
             return;
           } else {
-            b.x = WORLD_W - WALL_PAD - BALL_RADIUS;
-            b.vx = -Math.abs(b.vx) * 0.99;
+            b.y = WORLD_H - WALL_PAD - BALL_RADIUS;
+            b.vy = -Math.abs(b.vy) * 0.99;
             AudioEngine.playPost();
             addSparks(b.x, b.y, "#ffffff", 7);
           }
@@ -2018,20 +2055,20 @@
         resolvePaddleCollision(sim.p1, b, "#ff6b00");
         resolvePaddleCollision(sim.p2, b, "#38bdf8");
 
-        // Previne bola presa ou parada em cantos
+        // Evita bola presa em cantos
         const speedAfter = Math.hypot(b.vx, b.vy);
         const nearCorner = (b.x < WALL_PAD + BALL_RADIUS + 18 || b.x > WORLD_W - WALL_PAD - BALL_RADIUS - 18) &&
                            (b.y < WALL_PAD + BALL_RADIUS + 18 || b.y > WORLD_H - WALL_PAD - BALL_RADIUS - 18);
-        if (nearCorner && speedAfter < 520) {
+        if (nearCorner && speedAfter < 560) {
           const toCenterX = WORLD_W / 2 - b.x;
           const toCenterY = WORLD_H / 2 - b.y;
           const len = Math.hypot(toCenterX, toCenterY) || 1;
-          b.vx = (toCenterX / len) * 680;
-          b.vy = (toCenterY / len) * 680;
+          b.vx = (toCenterX / len) * 740;
+          b.vy = (toCenterY / len) * 740;
         }
 
-        // Limite superior dinâmico para disputas intensas
-        const maxSpeed = 2350;
+        // Limite superior dinâmico para disputas rápidas
+        const maxSpeed = 2400;
         if (speedAfter > maxSpeed) {
           b.vx = (b.vx / speedAfter) * maxSpeed;
           b.vy = (b.vy / speedAfter) * maxSpeed;
@@ -2058,19 +2095,19 @@
           const sepVel = relVx * nx + relVy * ny;
 
           if (sepVel < 0) {
-            const impulse = -2.15 * sepVel;
+            const impulse = -2.18 * sepVel;
             ball.vx += impulse * nx + pvx * 0.55;
             ball.vy += impulse * ny + pvy * 0.55;
 
             const paddleSpeed = Math.hypot(pvx, pvy);
-            const minKickSpeed = 880 + Math.min(680, paddleSpeed * 0.35);
+            const minKickSpeed = 920 + Math.min(700, paddleSpeed * 0.35);
             const curSpd = Math.hypot(ball.vx, ball.vy);
             if (curSpd < minKickSpeed) {
               ball.vx = nx * minKickSpeed;
               ball.vy = ny * minKickSpeed;
             }
 
-            AudioEngine.playKick(minKickSpeed / 880);
+            AudioEngine.playKick(minKickSpeed / 920);
             addSparks(ball.x, ball.y, sparkColor, 12);
           }
         }
@@ -2090,7 +2127,7 @@
         sim.ball.targetY = WORLD_H / 2;
         sim.ball.vx = 0;
         sim.ball.vy = 0;
-        m.goalCooldownUntil = Date.now() + 1250;
+        m.goalCooldownUntil = Date.now() + 1200;
 
         updateMatchHudScores();
         triggerGoalCelebration(scorerName);
@@ -2105,8 +2142,8 @@
 
         setTimeout(() => {
           if (!state.match || state.match.ended || state.match.id !== m.id) return;
-          launchKickoffBall(scorerRole === "p1" ? 1 : -1);
-        }, 1250);
+          launchKickoffBall(scorerRole === "p1" ? -1 : 1);
+        }, 1200);
       }
 
       function updateSparks(dt) {
@@ -2119,19 +2156,19 @@
         }
       }
 
-      function drawPitchScene() {
+      function drawVerticalPitchScene() {
         const sx = canvas.width / WORLD_W;
         const sy = canvas.height / WORLD_H;
 
         ctx.save();
         ctx.scale(sx, sy);
 
-        // Gramado com faixas verticais
+        // Gramado com faixas horizontais no campo vertical
         const stripes = 12;
-        const sw = WORLD_W / stripes;
+        const sh = WORLD_H / stripes;
         for (let i = 0; i < stripes; i++) {
           ctx.fillStyle = i % 2 === 0 ? "#166534" : "#14532d";
-          ctx.fillRect(i * sw, 0, sw + 1, WORLD_H);
+          ctx.fillRect(0, i * sh, WORLD_W, sh + 1);
         }
 
         // Linhas externas do campo
@@ -2141,8 +2178,8 @@
 
         // Linha do meio e círculo central
         ctx.beginPath();
-        ctx.moveTo(WORLD_W / 2, WALL_PAD);
-        ctx.lineTo(WORLD_W / 2, WORLD_H - WALL_PAD);
+        ctx.moveTo(WALL_PAD, WORLD_H / 2);
+        ctx.lineTo(WORLD_W - WALL_PAD, WORLD_H / 2);
         ctx.stroke();
 
         ctx.beginPath();
@@ -2151,30 +2188,30 @@
 
         // Marca d'água WL no centro
         ctx.fillStyle = "rgba(255, 158, 0, 0.16)";
-        ctx.font = "900 74px Orbitron, sans-serif";
+        ctx.font = "900 72px Orbitron, sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText("WL", WORLD_W / 2, WORLD_H / 2);
 
-        // Grandes áreas esquerda e direita
-        ctx.strokeRect(WALL_PAD, (WORLD_H - 380) / 2, 165, 380);
-        ctx.strokeRect(WORLD_W - WALL_PAD - 165, (WORLD_H - 380) / 2, 165, 380);
+        // Grandes áreas superior e inferior
+        ctx.strokeRect((WORLD_W - 380) / 2, WALL_PAD, 380, 165);
+        ctx.strokeRect((WORLD_W - 380) / 2, WORLD_H - WALL_PAD - 165, 380, 165);
 
-        const goalTop = (WORLD_H - GOAL_HEIGHT) / 2;
+        const goalLeft = (WORLD_W - GOAL_WIDTH) / 2;
 
-        // Gol esquerdo (defendido por Jogador 1 - laranja)
+        // Gol superior (defendido por P1 - Laranja)
         ctx.fillStyle = "rgba(255, 107, 0, 0.24)";
-        ctx.fillRect(WALL_PAD - GOAL_DEPTH, goalTop, GOAL_DEPTH, GOAL_HEIGHT);
+        ctx.fillRect(goalLeft, WALL_PAD - GOAL_DEPTH, GOAL_WIDTH, GOAL_DEPTH);
         ctx.strokeStyle = "#ff6b00";
         ctx.lineWidth = 7;
-        ctx.strokeRect(WALL_PAD - GOAL_DEPTH, goalTop, GOAL_DEPTH, GOAL_HEIGHT);
+        ctx.strokeRect(goalLeft, WALL_PAD - GOAL_DEPTH, GOAL_WIDTH, GOAL_DEPTH);
 
-        // Gol direito (defendido por Jogador 2 - azul)
+        // Gol inferior (defendido por P2 - Azul)
         ctx.fillStyle = "rgba(56, 189, 248, 0.24)";
-        ctx.fillRect(WORLD_W - WALL_PAD, goalTop, GOAL_DEPTH, GOAL_HEIGHT);
+        ctx.fillRect(goalLeft, WORLD_H - WALL_PAD, GOAL_WIDTH, GOAL_DEPTH);
         ctx.strokeStyle = "#38bdf8";
         ctx.lineWidth = 7;
-        ctx.strokeRect(WORLD_W - WALL_PAD, goalTop, GOAL_DEPTH, GOAL_HEIGHT);
+        ctx.strokeRect(goalLeft, WORLD_H - WALL_PAD, GOAL_WIDTH, GOAL_DEPTH);
 
         // Faíscas / partículas
         sim.sparks.forEach((s) => {
@@ -2186,7 +2223,7 @@
         });
         ctx.globalAlpha = 1;
 
-        // Jogador 1 (Esquerda - Laranja) e Jogador 2 (Direita - Azul)
+        // Jogador 1 (Topo - Laranja) e Jogador 2 (Base - Azul)
         drawPlayerToken(sim.p1.x, sim.p1.y, "#c2410c", "#ff7b00", "P1");
         drawPlayerToken(sim.p2.x, sim.p2.y, "#0369a1", "#38bdf8", "P2");
 
@@ -2248,7 +2285,7 @@
         ctx.restore();
       }
 
-      // Controles por toque/ponteiro e teclado
+      // Controles por toque/ponteiro e teclado no campo vertical
       function applyPointerToMySide(clientX, clientY) {
         const m = state.match;
         if (!m || m.ended) return;
@@ -2259,11 +2296,11 @@
         const wy = ((clientY - rect.top) / rect.height) * WORLD_H;
 
         if (m.role === "p1") {
-          sim.p1.x = clampCoord(wx, WALL_PAD + PLAYER_RADIUS, WORLD_W / 2 - PLAYER_RADIUS - 8);
-          sim.p1.y = clampCoord(wy, WALL_PAD + PLAYER_RADIUS, WORLD_H - WALL_PAD - PLAYER_RADIUS);
+          sim.p1.x = clampCoord(wx, WALL_PAD + PLAYER_RADIUS, WORLD_W - WALL_PAD - PLAYER_RADIUS);
+          sim.p1.y = clampCoord(wy, WALL_PAD + PLAYER_RADIUS, WORLD_H / 2 - PLAYER_RADIUS - 8);
         } else {
-          sim.p2.x = clampCoord(wx, WORLD_W / 2 + PLAYER_RADIUS + 8, WORLD_W - WALL_PAD - PLAYER_RADIUS);
-          sim.p2.y = clampCoord(wy, WALL_PAD + PLAYER_RADIUS, WORLD_H - WALL_PAD - PLAYER_RADIUS);
+          sim.p2.x = clampCoord(wx, WALL_PAD + PLAYER_RADIUS, WORLD_W - WALL_PAD - PLAYER_RADIUS);
+          sim.p2.y = clampCoord(wy, WORLD_H / 2 + PLAYER_RADIUS + 8, WORLD_H - WALL_PAD - PLAYER_RADIUS);
         }
       }
 
@@ -2308,22 +2345,23 @@
       function resizePitchCanvas() {
         const wrap = document.getElementById("pitchContainer");
         if (!wrap) return;
-        const availW = Math.max(260, wrap.clientWidth);
-        const availH = Math.max(240, wrap.clientHeight);
+        const availW = Math.max(220, wrap.clientWidth);
+        const availH = Math.max(320, wrap.clientHeight);
+        // Proporção vertical (720x1200 -> 0.6)
         const targetRatio = WORLD_W / WORLD_H;
 
-        let cssW = availW;
-        let cssH = cssW / targetRatio;
-        if (cssH > availH) {
-          cssH = availH;
-          cssW = cssH * targetRatio;
+        let cssH = availH;
+        let cssW = cssH * targetRatio;
+        if (cssW > availW) {
+          cssW = availW;
+          cssH = cssW / targetRatio;
         }
 
         const dpr = Math.min(2, window.devicePixelRatio || 1);
         canvas.style.width = `${Math.floor(cssW)}px`;
         canvas.style.height = `${Math.floor(cssH)}px`;
-        canvas.width = Math.max(300, Math.floor(cssW * dpr));
-        canvas.height = Math.max(180, Math.floor(cssH * dpr));
+        canvas.width = Math.max(220, Math.floor(cssW * dpr));
+        canvas.height = Math.max(340, Math.floor(cssH * dpr));
       }
 
       window.addEventListener("resize", () => {
