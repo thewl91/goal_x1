@@ -676,6 +676,19 @@
         mqttConnected: false,
         bc: null,
 
+        // Canal direto WebRTC DataChannel para reduzir delay na partida
+        rtc: {
+          pc: null,
+          dc: null,
+          role: null,
+          peerId: null,
+          iceServers: [
+            { urls: "stun:stun.l.google.com:19302" },
+            { urls: "stun:stun1.l.google.com:19302" },
+            { urls: "stun:stun.metered.ca:80" }
+          ]
+        },
+
         // Jogadores da sala única: id -> { id, name, status, lastSeen, isTest }
         players: new Map(),
 
@@ -934,10 +947,12 @@
           if (state.match.isTestOpponent) return;
           const now = Date.now();
           const silentMs = now - state.lastRemoteMatchPacketAt;
-          if (silentMs > 16000 && now - state.lastDisconnectNoticeAt > 16000) {
+          if (silentMs > 13000 && now - state.lastDisconnectNoticeAt > 13000) {
             state.lastDisconnectNoticeAt = now;
-            showToast("Sem pacotes do adversário há 16s. Mantendo conexão...", "warn");
+            showToast("Sem pacotes do adversário há 13s. Mantendo conexão...", "warn");
           }
+        }, 2500);
+      }
         }, 3000);
       }
 
@@ -1118,23 +1133,95 @@
       }
 
       // =====================================================================
-      // CONFIGURAÇÕES COM SENHA (FORA DA SALA + SINCRONIZAÇÃO EM TEMPO REAL)
+      // CANAL DIRETO WEBRTC DATACHANNEL (SINALIZADO VIA MQTT / BROADCAST)
       // =====================================================================
-      function applyRemoteSettings(remote) {
-        state.settings = {
-          durationMinutes: Number(remote.durationMinutes) > 0 ? Number(remote.durationMinutes) : 2,
-          maxPlayers: Math.max(26, Number(remote.maxPlayers) || 30),
-          password: typeof remote.password === "string" && remote.password.trim()
-            ? remote.password.trim()
-            : state.settings.password,
-          testPlayersEnabled: Boolean(remote.testPlayersEnabled)
-        };
+      function closeDirectRtc() {
         try {
-          localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(state.settings));
+          if (state.rtc.dc) {
+            state.rtc.dc.onopen = null;
+            state.rtc.dc.onmessage = null;
+            state.rtc.dc.close();
+          }
         } catch (_) {}
-        syncTestPlayers();
-        refreshSettingsLabels();
-        renderRoomPlayers();
+        try {
+          if (state.rtc.pc) {
+            state.rtc.pc.onicecandidate = null;
+            state.rtc.pc.ondatachannel = null;
+            state.rtc.pc.close();
+          }
+        } catch (_) {}
+        state.rtc.pc = null;
+        state.rtc.dc = null;
+        state.rtc.role = null;
+        state.rtc.peerId = null;
+      }
+
+      function attachDataChannelHandlers(dc) {
+        state.rtc.dc = dc;
+        dc.onopen = () => {
+          state.lastRemoteMatchPacketAt = Date.now();
+        };
+        dc.onmessage = (ev) => {
+          try {
+            const payload = typeof ev.data === "string" ? JSON.parse(ev.data) : ev.data;
+            handleMatchPacket(payload);
+          } catch (_) {}
+        };
+      }
+
+      function setupDirectRtcForMatch(matchId, role, peerId) {
+        closeDirectRtc();
+        if (typeof RTCPeerConnection === "undefined") return;
+
+        state.rtc.role = role;
+        state.rtc.peerId = peerId;
+
+        const pc = new RTCPeerConnection({ iceServers: state.rtc.iceServers });
+        state.rtc.pc = pc;
+
+        pc.onicecandidate = (ev) => {
+          if (ev.candidate) {
+            publishMessage(TOPIC_SIGNAL, {
+              kind: "RTC_ICE",
+              matchId,
+              fromId: state.myId,
+              toId: peerId,
+              candidate: ev.candidate
+            });
+          }
+        };
+
+        if (role === "p1") {
+          const dc = pc.createDataChannel("wl_match_fast", { ordered: false, maxRetransmits: 0 });
+          attachDataChannelHandlers(dc);
+          pc.createOffer()
+            .then((offer) => pc.setLocalDescription(offer).then(() => offer))
+            .then((offer) => {
+              publishMessage(TOPIC_SIGNAL, {
+                kind: "RTC_OFFER",
+                matchId,
+                fromId: state.myId,
+                toId: peerId,
+                sdp: offer
+              });
+            })
+            .catch(() => {});
+        } else {
+          pc.ondatachannel = (ev) => {
+            if (ev.channel) attachDataChannelHandlers(ev.channel);
+          };
+        }
+      }
+
+      function sendMatchChannelPacket(matchId, payload) {
+        const dc = state.rtc.dc;
+        if (dc && dc.readyState === "open") {
+          try {
+            dc.send(JSON.stringify(payload));
+            return;
+          } catch (_) {}
+        }
+        publishMessage(`${TOPIC_MATCH_PREFIX}${matchId}`, payload);
       }
 
       function syncTestPlayers() {
@@ -1271,33 +1358,33 @@
 
         document.getElementById("modalSettings").classList.add("hidden");
         showToast(`Configurações salvas! Partida: ${formatMinutesBadge(durMin)}.`, "success");
-      });
-
-      document.getElementById("btnCleanInactivePlayers").addEventListener("click", () => {
-        const now = Date.now();
-        state.players.forEach((p, id) => {
-          if (id !== state.myId && !p.isTest && now - p.lastSeen > 12000) {
-            state.players.delete(id);
+        if (topic === TOPIC_SIGNAL) {
+          if (msg.toId && msg.toId !== state.myId) return;
+          if (msg.kind === "RTC_OFFER" && msg.sdp && state.rtc.pc && msg.fromId === state.rtc.peerId) {
+            state.rtc.pc.setRemoteDescription(new RTCSessionDescription(msg.sdp))
+              .then(() => state.rtc.pc.createAnswer())
+              .then((answer) => state.rtc.pc.setLocalDescription(answer).then(() => answer))
+              .then((answer) => {
+                publishMessage(TOPIC_SIGNAL, {
+                  kind: "RTC_ANSWER",
+                  matchId: msg.matchId,
+                  fromId: state.myId,
+                  toId: msg.fromId,
+                  sdp: answer
+                });
+              })
+              .catch(() => {});
+            return;
           }
-        });
-        publishMessage(TOPIC_PRESENCE, { kind: "CLEAN_INACTIVE" });
-        renderRoomPlayers();
-        updateCountsUI();
-        showToast("Jogadores inativos removidos.", "info");
-      });
-
-      // =====================================================================
-      // ENTRADA NA SALA E LISTA DE JOGADORES
-      // =====================================================================
-      document.getElementById("formJoinRoom").addEventListener("submit", (e) => {
-        e.preventDefault();
-        AudioEngine.ensureCtx();
-        const name = document.getElementById("playerNameInput").value.trim();
-        if (!name) return;
-
-        const activeCount = getActiveRoomPlayers().length;
-        if (activeCount >= state.settings.maxPlayers) {
-          showToast(`A sala atingiu o limite de ${state.settings.maxPlayers} jogadores.`, "warn");
+          if (msg.kind === "RTC_ANSWER" && msg.sdp && state.rtc.pc && msg.fromId === state.rtc.peerId) {
+            state.rtc.pc.setRemoteDescription(new RTCSessionDescription(msg.sdp)).catch(() => {});
+            return;
+          }
+          if (msg.kind === "RTC_ICE" && msg.candidate && state.rtc.pc && msg.fromId === state.rtc.peerId) {
+            state.rtc.pc.addIceCandidate(new RTCIceCandidate(msg.candidate)).catch(() => {});
+            return;
+          }
+          handleChallengeSignal(msg);
           return;
         }
 
@@ -1640,12 +1727,111 @@
 
       // Coordenadas canônicas do mundo (perspectiva P1):
       // P1 fica na metade superior (y < WORLD_H / 2), P2 fica na metade inferior (y > WORLD_H / 2).
-      // Funções viewToWorld / worldToView espelham para P2 de modo que na tela de CADA jogador:
-      // - O SEU jogador sempre fica e se move na PARTE DE BAIXO (viewY > WORLD_H / 2).
-      // - O ADVERSÁRIO sempre fica na PARTE DE CIMA (viewY < WORLD_H / 2).
+      // Para ambos os jogadores:
+      // - No campo vertical, cada jogador atua na sua metade/zona (com movimento livre em X e Y),
+      //   sendo sempre desenhado e controlado na PARTE DE BAIXO da própria tela (viewY > WORLD_H / 2).
       function toViewerCoord(wx, wy, isP2Viewer) {
         if (!isP2Viewer) return { x: wx, y: wy };
         return { x: WORLD_W - wx, y: WORLD_H - wy };
+      }
+
+      function fromViewerCoord(vx, vy, isP2Viewer) {
+        if (!isP2Viewer) return { x: vx, y: vy };
+        return { x: WORLD_W - vx, y: WORLD_H - vy };
+      }
+
+      // Converte uma posição na metade inferior da tela do jogador (vx, vy) para a coordenada
+      // do mundo correspondente ao seu próprio lado (topo para P1, base para P2), permitindo
+      // movimento livre em 2D (X e Y) sem inverter eixos nem restringir apenas ao eixo X.
+      function screenBottomToLocalWorld(vx, vy, isP2Viewer) {
+        const clampedX = clampCoord(vx, WALL_PAD + PLAYER_RADIUS, WORLD_W - WALL_PAD - PLAYER_RADIUS);
+        const clampedY = clampCoord(vy, WORLD_H / 2 + PLAYER_RADIUS + 8, WORLD_H - WALL_PAD - PLAYER_RADIUS);
+        if (!isP2Viewer) {
+          // P1 vê o próprio campo no topo ou arrasta na metade inferior -> mapeia proporcionalmente
+          // para a sua metade superior [WALL_PAD + R .. WORLD_H / 2 - R]
+          const ratioY = (clampedY - (WORLD_H / 2 + PLAYER_RADIUS + 8)) /
+                         Math.max(1, (WORLD_H - WALL_PAD - PLAYER_RADIUS) - (WORLD_H / 2 + PLAYER_RADIUS + 8));
+          const p1MinY = WALL_PAD + PLAYER_RADIUS;
+          const p1MaxY = WORLD_H / 2 - PLAYER_RADIUS - 8;
+          return {
+            x: clampedX,
+            y: clampCoord(p1MinY + ratioY * (p1MaxY - p1MinY), p1MinY, p1MaxY)
+          };
+        }
+        return {
+          x: WORLD_W - clampedX,
+          y: clampedY
+        };
+      }
+
+      function localWorldToScreenBottom(wx, wy, isP2Viewer) {
+        if (!isP2Viewer) {
+          const p1MinY = WALL_PAD + PLAYER_RADIUS;
+          const p1MaxY = WORLD_H / 2 - PLAYER_RADIUS - 8;
+          const ratioY = clampCoord((wy - p1MinY) / Math.max(1, p1MaxY - p1MinY), 0, 1);
+          const bottomMinY = WORLD_H / 2 + PLAYER_RADIUS + 8;
+          const bottomMaxY = WORLD_H - WALL_PAD - PLAYER_RADIUS;
+          return {
+            x: wx,
+            y: bottomMinY + ratioY * (bottomMaxY - bottomMinY)
+          };
+        }
+        return {
+          x: WORLD_W - wx,
+          y: wy
+        };
+      }
+
+      function opponentWorldToScreenTop(wx, wy, isP2Viewer) {
+        if (!isP2Viewer) {
+          // P2 está na metade inferior [WORLD_H / 2 + R .. WORLD_H - WALL_PAD - R] -> mapeia para metade superior da tela
+          const p2MinY = WORLD_H / 2 + PLAYER_RADIUS + 8;
+          const p2MaxY = WORLD_H - WALL_PAD - PLAYER_RADIUS;
+          const ratioY = clampCoord((wy - p2MinY) / Math.max(1, p2MaxY - p2MinY), 0, 1);
+          const topMinY = WALL_PAD + PLAYER_RADIUS;
+          const topMaxY = WORLD_H / 2 - PLAYER_RADIUS - 8;
+          return {
+            x: WORLD_W - wx,
+            y: topMinY + ratioY * (topMaxY - topMinY)
+          };
+        }
+        // P1 está na metade superior -> mapeia para metade superior da tela do P2
+        return {
+          x: WORLD_W - wx,
+          y: WORLD_H - wy
+        };
+      }
+
+      function ballWorldToScreen(bx, by, isP2Viewer) {
+        if (!isP2Viewer) {
+          // Mapeia suavemente o mundo vertical para a tela do P1 onde seu lado fica embaixo
+          const midWorld = WORLD_H / 2;
+          if (by < midWorld) {
+            const p1MinY = WALL_PAD + PLAYER_RADIUS;
+            const p1MaxY = WORLD_H / 2 - PLAYER_RADIUS - 8;
+            const ratioY = clampCoord((by - p1MinY) / Math.max(1, p1MaxY - p1MinY), 0, 1);
+            const bottomMinY = WORLD_H / 2 + PLAYER_RADIUS + 8;
+            const bottomMaxY = WORLD_H - WALL_PAD - PLAYER_RADIUS;
+            return {
+              x: bx,
+              y: bottomMinY + ratioY * (bottomMaxY - bottomMinY)
+            };
+          } else {
+            const p2MinY = WORLD_H / 2 + PLAYER_RADIUS + 8;
+            const p2MaxY = WORLD_H - WALL_PAD - PLAYER_RADIUS;
+            const ratioY = clampCoord((by - p2MinY) / Math.max(1, p2MaxY - p2MinY), 0, 1);
+            const topMinY = WALL_PAD + PLAYER_RADIUS;
+            const topMaxY = WORLD_H / 2 - PLAYER_RADIUS - 8;
+            return {
+              x: bx,
+              y: topMinY + ratioY * (topMaxY - topMinY)
+            };
+          }
+        }
+        return {
+          x: WORLD_W - bx,
+          y: WORLD_H - by
+        };
       }
 
       function fromViewerCoord(vx, vy, isP2Viewer) {
@@ -1709,9 +1895,14 @@
         setScreen("match");
         publishMyPresence("playing");
         subscribeMatchTopic(cfg.matchId);
+        if (!cfg.isTestOpponent) {
+          setupDirectRtcForMatch(cfg.matchId, cfg.role, cfg.role === "p1" ? cfg.p2Id : cfg.p1Id);
+        } else {
+          closeDirectRtc();
+        }
 
         if (state.matchTickTimer) clearInterval(state.matchTickTimer);
-        const tickMs = cfg.role === "p1" ? 35 : 40;
+        const tickMs = 20;
         state.matchTickTimer = setInterval(() => {
           sendMatchSyncPacket();
         }, tickMs);
@@ -1730,7 +1921,7 @@
           const elapsedSec = Math.max(0, (Date.now() - m.startAtEpoch) / 1000);
           const remainingSec = Math.max(0, m.durationSec - elapsedSec);
 
-          publishMessage(`${TOPIC_MATCH_PREFIX}${m.id}`, {
+          sendMatchChannelPacket(m.id, {
             kind: "P1_STATE",
             matchId: m.id,
             senderId: state.myId,
@@ -1748,7 +1939,7 @@
             sentAt: Date.now()
           });
         } else {
-          publishMessage(`${TOPIC_MATCH_PREFIX}${m.id}`, {
+          sendMatchChannelPacket(m.id, {
             kind: "P2_STATE",
             matchId: m.id,
             senderId: state.myId,
@@ -1864,9 +2055,9 @@
       }
 
       // Aplica deslocamento na perspectiva da tela do jogador (onde o jogador local está SEMPRE embaixo):
-      // - Se o jogador local é P1, sua tela já está alinhada ao mundo canônico (baixo = y maior).
-      // - Se o jogador local é P2, na sua tela "subir" (vy < 0) aproxima do meio do campo (y canônico diminui)
-      //   e "ir para a direita" (vx > 0) diminui x canônico.
+      // - Movimento livre em 2D (tanto horizontal X quanto vertical Y na sua zona).
+      // - Para P1, "subir" na tela (vy < 0) aproxima do topo (y canônico diminui) e "descer" (vy > 0) afasta.
+      // - Para P2, "subir" na tela (vy < 0) aproxima do meio do campo (y canônico diminui) e "descer" (vy > 0) vai para a base.
       function applyViewDeltaToLocalPlayer(viewDx, viewDy) {
         const m = state.match;
         if (!m || m.ended) return;
@@ -1876,7 +2067,7 @@
           sim.p1.y = clampCoord(sim.p1.y + viewDy, WALL_PAD + PLAYER_RADIUS, WORLD_H / 2 - PLAYER_RADIUS - 8);
         } else {
           const worldDx = -viewDx;
-          const worldDy = -viewDy;
+          const worldDy = viewDy;
           sim.p2.x = clampCoord(sim.p2.x + worldDx, WALL_PAD + PLAYER_RADIUS, WORLD_W - WALL_PAD - PLAYER_RADIUS);
           sim.p2.y = clampCoord(sim.p2.y + worldDy, WORLD_H / 2 + PLAYER_RADIUS + 8, WORLD_H - WALL_PAD - PLAYER_RADIUS);
         }
@@ -1970,9 +2161,22 @@
           if (m.isTestOpponent && msUntilStart <= 0) {
             updateTestBotPaddle(dt);
           } else {
-            sim.p2.x += (sim.p2.targetX - sim.p2.x) * Math.min(1, dt * 34);
-            sim.p2.y += (sim.p2.targetY - sim.p2.y) * Math.min(1, dt * 34);
+            sim.p2.x += (sim.p2.targetX - sim.p2.x) * Math.min(1, dt * 45);
+            sim.p2.y += (sim.p2.targetY - sim.p2.y) * Math.min(1, dt * 45);
           }
+
+          if (msUntilStart <= 0 && Date.now() >= m.goalCooldownUntil) {
+            updateAuthoritativeBallPhysics(dt);
+          }
+        } else {
+          sim.p1.x += (sim.p1.targetX - sim.p1.x) * Math.min(1, dt * 45);
+          sim.p1.y += (sim.p1.targetY - sim.p1.y) * Math.min(1, dt * 45);
+
+          sim.ball.x += sim.ball.vx * dt;
+          sim.ball.y += sim.ball.vy * dt;
+          sim.ball.x += (sim.ball.targetX - sim.ball.x) * Math.min(1, dt * 38);
+          sim.ball.y += (sim.ball.targetY - sim.ball.y) * Math.min(1, dt * 38);
+        }
 
           if (msUntilStart <= 0 && Date.now() >= m.goalCooldownUntil) {
             updateAuthoritativeBallPhysics(dt);
@@ -2253,9 +2457,9 @@
         // Jogador local sempre embaixo (Laranja - "VOCÊ") e adversário sempre em cima (Azul - "ADV")
         const localWorld = isP2Viewer ? sim.p2 : sim.p1;
         const oppWorld = isP2Viewer ? sim.p1 : sim.p2;
-        const localView = toViewerCoord(localWorld.x, localWorld.y, isP2Viewer);
-        const oppView = toViewerCoord(oppWorld.x, oppWorld.y, isP2Viewer);
-        const ballView = toViewerCoord(sim.ball.x, sim.ball.y, isP2Viewer);
+        const localView = localWorldToScreenBottom(localWorld.x, localWorld.y, isP2Viewer);
+        const oppView = opponentWorldToScreenTop(oppWorld.x, oppWorld.y, isP2Viewer);
+        const ballView = ballWorldToScreen(sim.ball.x, sim.ball.y, isP2Viewer);
 
         drawPlayerToken(oppView.x, oppView.y, "#0369a1", "#38bdf8", "ADV");
         drawPlayerToken(localView.x, localView.y, "#c2410c", "#ff7b00", "VOCÊ");
@@ -2317,7 +2521,7 @@
       }
 
       // Posiciona diretamente o jogador local (que está sempre na parte de baixo da tela)
-      // onde o dedo/cursor toca ou arrasta na metade inferior da tela.
+      // onde o dedo/cursor toca ou arrasta em 2D (X e Y).
       function applyPointerToMyBottomSide(clientX, clientY) {
         const m = state.match;
         if (!m || m.ended) return;
@@ -2328,16 +2532,13 @@
         const vx = ((clientX - rect.left) / rect.width) * WORLD_W;
         const vy = ((clientY - rect.top) / rect.height) * WORLD_H;
 
-        const clampedVx = clampCoord(vx, WALL_PAD + PLAYER_RADIUS, WORLD_W - WALL_PAD - PLAYER_RADIUS);
-        const clampedVy = clampCoord(vy, WORLD_H / 2 + PLAYER_RADIUS + 8, WORLD_H - WALL_PAD - PLAYER_RADIUS);
-
-        const worldPos = fromViewerCoord(clampedVx, clampedVy, isP2Viewer);
+        const mappedWorld = screenBottomToLocalWorld(vx, vy, isP2Viewer);
         if (m.role === "p1") {
-          sim.p1.x = clampCoord(worldPos.x, WALL_PAD + PLAYER_RADIUS, WORLD_W - WALL_PAD - PLAYER_RADIUS);
-          sim.p1.y = clampCoord(worldPos.y, WALL_PAD + PLAYER_RADIUS, WORLD_H / 2 - PLAYER_RADIUS - 8);
+          sim.p1.x = mappedWorld.x;
+          sim.p1.y = mappedWorld.y;
         } else {
-          sim.p2.x = clampCoord(worldPos.x, WALL_PAD + PLAYER_RADIUS, WORLD_W - WALL_PAD - PLAYER_RADIUS);
-          sim.p2.y = clampCoord(worldPos.y, WORLD_H / 2 + PLAYER_RADIUS + 8, WORLD_H - WALL_PAD - PLAYER_RADIUS);
+          sim.p2.x = mappedWorld.x;
+          sim.p2.y = mappedWorld.y;
         }
       }
 
@@ -2446,7 +2647,7 @@
           clearInterval(state.matchTickTimer);
           state.matchTickTimer = null;
         }
-
+        closeDirectRtc();
         AudioEngine.playWhistle();
 
         document.getElementById("endP1Label").textContent = m.p1Name;
