@@ -1,0 +1,1 @@
+{"rules":{"golagol":{".read":true,".write":true,"lobby":{"players":{"$playerId":{".validate":"newData.hasChildren(['name']) && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 30"}}}}}}
