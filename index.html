@@ -132,7 +132,7 @@
          Enquanto firebase for null, dá para colar o config na tela
          (fica só em memória, nesta sessão) ou jogar a demo local.
       ================================================================ */
-      const CONFIG = { firebase: null, roomCapacity: 26, roomPath: "salas/sala-unica" };
+      const CONFIG = { firebase: { apiKey: "AIzaSyBgg_bW_Q6Zq2sK_-iWS4LNRqhFEPX-KHQ", authDomain: "golagolwl.firebaseapp.com", databaseURL: "https://golagolwl-default-rtdb.firebaseio.com", projectId: "golagolwl", storageBucket: "golagolwl.firebasestorage.app", messagingSenderId: "451164616996", appId: "1:451164616996:web:8c1b6bd3edfbe03f885bb1" }, roomCapacity: 26, roomPath: "salas/sala-unica" };
       const ADMIN_PASSWORD_HASH = "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4";
       async function sha256Hex(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("")}
       const settings={duration:120,ballSpeed:1,goalSize:1,sound:true};
