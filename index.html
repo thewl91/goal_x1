@@ -3,18 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>niverarthur Gol a Gol • Arena da Festa</title>
+  <title>WL Gol a Gol Arena</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Orbitron:wght@700;900&display=swap" rel="stylesheet" />
   <style>
     :root {
       --wl-orange: #ff6b00;
-      --wl-gold: #ff9e00;
-      --wl-dark: #0a0a0c;
-      --wl-card: #141418;
+      --wl-amber: #ff9e00;
+      --wl-pitch-light: #166534;
+      --wl-pitch-dark: #14532d;
+      --wl-bg: #090a0d;
+      --wl-panel: #13151b;
     }
 
     * {
@@ -27,7 +29,6 @@
       -webkit-touch-callout: none;
     }
 
-    /* Permite seleção apenas dentro de campos de entrada e selects */
     input,
     select,
     textarea {
@@ -41,343 +42,328 @@
     html,
     body {
       margin: 0;
+      padding: 0;
       font-family: 'Inter', sans-serif;
-      background: radial-gradient(circle at 50% 0%, #1c1917 0%, #0a0a0c 72%);
+      background: radial-gradient(circle at 50% 0%, #1c1917 0%, #090a0d 72%);
       color: #f8fafc;
       min-height: 100dvh;
       overflow-x: hidden;
       overscroll-behavior: none;
+      touch-action: manipulation;
     }
 
     .font-display {
       font-family: 'Orbitron', sans-serif;
     }
 
-    .wl-glow {
-      box-shadow: 0 0 32px rgba(255, 107, 0, 0.28);
+    .wl-panel {
+      background: rgba(19, 21, 27, 0.94);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 107, 0, 0.25);
     }
 
-    .wl-btn-primary {
-      background: linear-gradient(135deg, #ff9e00 0%, #ff6b00 50%, #d94e00 100%);
-      box-shadow: 0 8px 22px -4px rgba(255, 107, 0, 0.55);
+    .wl-glow {
+      box-shadow: 0 0 36px rgba(255, 107, 0, 0.24), 0 18px 45px rgba(0, 0, 0, 0.65);
+    }
+
+    .wl-btn-orange {
+      background: linear-gradient(135deg, #ff9e00 0%, #ff6b00 52%, #d9480f 100%);
+      box-shadow: 0 8px 24px -4px rgba(255, 107, 0, 0.55);
       transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
     }
 
-    .wl-btn-primary:hover {
-      filter: brightness(1.08);
-      box-shadow: 0 10px 26px -3px rgba(255, 158, 0, 0.7);
+    .wl-btn-orange:hover {
+      filter: brightness(1.07);
+      box-shadow: 0 10px 28px -3px rgba(255, 158, 0, 0.72);
     }
 
-    .wl-btn-primary:active {
+    .wl-btn-orange:active {
       transform: scale(0.97);
     }
 
-    .wl-card {
-      background: rgba(20, 20, 24, 0.92);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 107, 0, 0.24);
+    @keyframes pulseRing {
+      0% { transform: scale(0.92); opacity: 0.85; }
+      75% { transform: scale(1.26); opacity: 0; }
+      100% { transform: scale(1.26); opacity: 0; }
+    }
+
+    .animate-ring {
+      animation: pulseRing 1.6s infinite cubic-bezier(0.215, 0.61, 0.355, 1);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.45); opacity: 0; }
+      60% { transform: scale(1.12); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .pop-in {
+      animation: popIn 0.36s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    #pitchCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      border-radius: 1.15rem;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.78), 0 0 0 2px rgba(255, 107, 0, 0.35);
     }
 
     ::-webkit-scrollbar {
       width: 6px;
     }
     ::-webkit-scrollbar-track {
-      background: #0a0a0c;
+      background: #090a0d;
     }
     ::-webkit-scrollbar-thumb {
       background: #ff6b00;
       border-radius: 999px;
     }
-
-    @keyframes pulseRing {
-      0% { transform: scale(0.92); opacity: 0.9; }
-      70% { transform: scale(1.24); opacity: 0; }
-      100% { transform: scale(1.24); opacity: 0; }
-    }
-
-    .animate-ring {
-      animation: pulseRing 1.7s infinite cubic-bezier(0.215, 0.61, 0.355, 1);
-    }
-
-    @keyframes countdownPop {
-      0% { transform: scale(0.35); opacity: 0; }
-      55% { transform: scale(1.14); opacity: 1; }
-      100% { transform: scale(1); opacity: 1; }
-    }
-
-    .countdown-number {
-      animation: countdownPop 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    }
-
-    @keyframes goalBurst {
-      0% { transform: scale(0.5) rotate(-3deg); opacity: 0; }
-      50% { transform: scale(1.12) rotate(2deg); opacity: 1; }
-      100% { transform: scale(1) rotate(0deg); opacity: 1; }
-    }
-
-    .goal-burst-anim {
-      animation: goalBurst 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    }
-
-    #gameCanvas {
-      touch-action: none;
-      display: block;
-      border-radius: 1.25rem;
-      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.8), 0 0 0 2px rgba(255, 107, 0, 0.4);
-    }
   </style>
 </head>
 <body class="flex flex-col min-h-screen" ondragstart="return false;">
 
-  <!-- Container de Notificações Flutuantes -->
-  <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
+  <!-- Notificações flutuantes -->
+  <div id="toastStack" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
 
-  <!-- ========================================================= -->
-  <!-- TELA 1: INICIAL (NOME + ENGRENAGEM COM SENHA FORA DA SALA) -->
-  <!-- ========================================================= -->
-  <section id="screenLogin" class="relative flex-1 flex flex-col items-center justify-center p-4 sm:p-6">
-    <!-- Engrenagem do Organizador (fora da sala) -->
+  <!-- ===================================================================== -->
+  <!-- TELA 1: ENTRADA NA SALA + ENGRENAGEM PROTEGIDA POR SENHA (FORA DA SALA) -->
+  <!-- ===================================================================== -->
+  <section id="screenHome" class="relative flex-1 flex flex-col items-center justify-center p-4 sm:p-6">
+    <!-- Botão de Engrenagem fora da sala no canto superior direito -->
     <button
-      id="btnOpenAdminAuth"
+      id="btnGearConfig"
       type="button"
       title="Configurações do Organizador"
       aria-label="Configurações do Organizador"
-      class="fixed top-4 right-4 z-30 p-3 rounded-2xl bg-[#141418]/95 border border-orange-500/35 text-orange-400 hover:text-white hover:bg-orange-600/20 hover:border-orange-500 transition shadow-lg active:scale-95"
+      class="fixed top-4 right-4 z-30 p-3 rounded-2xl wl-panel text-orange-400 hover:text-white hover:border-orange-500 transition shadow-lg active:scale-95 cursor-pointer"
     >
-      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
       </svg>
     </button>
 
-    <!-- Status da Rede (Wi-Fi + 4G/5G) -->
-    <div id="connectionBadge" class="mb-4 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#141418]/90 border border-orange-500/30 text-xs font-semibold text-slate-300">
-      <span id="connDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
-      <span id="connText">Conectando à Arena da Festa (Wi-Fi / 4G/5G)...</span>
+    <!-- Status de conexão MQTT -->
+    <div id="homeNetStatus" class="mb-4 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full wl-panel text-xs font-semibold text-slate-300">
+      <span id="homeNetDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+      <span id="homeNetText">Conectando à sala da festa (Wi-Fi e 4G/5G)...</span>
     </div>
 
-    <!-- Card Principal de Entrada -->
-    <div class="wl-card wl-glow w-full max-w-md rounded-3xl p-6 sm:p-8 text-center">
-      <!-- Logo WL + Fallback SVG Vetorial -->
+    <div class="wl-panel wl-glow w-full max-w-md rounded-3xl p-6 sm:p-8 text-center">
+      <!-- Logo WL com fallback SVG vetorial -->
       <div class="relative mx-auto w-36 h-36 sm:w-44 sm:h-44 mb-4 flex items-center justify-center">
         <div class="absolute inset-2 rounded-full bg-orange-500/20 blur-xl"></div>
         <img
-          src="logowl.png"
-          alt="Logo WL Gol a Gol"
+          src="72A5049E-AA35-4C50-B942-C3CB8CF25A21.png"
+          alt="Logo WL Gol a Gol Arena"
           draggable="false"
-          class="relative z-10 w-full h-full object-contain drop-shadow-[0_10px_22px_rgba(255,107,0,0.5)] rounded-2xl"
-          onerror="this.style.display='none'; document.getElementById('wlFallbackLogoLogin').classList.remove('hidden');"
+          class="relative z-10 w-full h-full object-contain rounded-2xl drop-shadow-[0_10px_24px_rgba(255,107,0,0.45)]"
+          onerror="this.style.display='none'; document.getElementById('homeSvgFallback').classList.remove('hidden');"
         />
-        <svg id="wlFallbackLogoLogin" class="hidden relative z-10 w-full h-full" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <svg id="homeSvgFallback" class="hidden relative z-10 w-full h-full" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg">
           <defs>
-            <linearGradient id="wlOrangeRing" x1="20" y1="20" x2="220" y2="220" gradientUnits="userSpaceOnUse">
+            <linearGradient id="wlGradRing" x1="20" y1="20" x2="220" y2="220" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stop-color="#FFB700"/>
               <stop offset="50%" stop-color="#FF6B00"/>
-              <stop offset="100%" stop-color="#B83B00"/>
+              <stop offset="100%" stop-color="#B93800"/>
             </linearGradient>
-            <linearGradient id="wlLetterMetal" x1="40" y1="80" x2="200" y2="160" gradientUnits="userSpaceOnUse">
+            <linearGradient id="wlGradMetal" x1="36" y1="84" x2="204" y2="158" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stop-color="#27272A"/>
-              <stop offset="50%" stop-color="#09090B"/>
-              <stop offset="100%" stop-color="#1F1F23"/>
+              <stop offset="55%" stop-color="#09090B"/>
+              <stop offset="100%" stop-color="#1E1E24"/>
             </linearGradient>
           </defs>
-          <path d="M188 182C162 208 118 216 82 202C42 186 22 142 32 98C42 54 84 24 130 28C154 30 174 40 188 54" stroke="url(#wlOrangeRing)" stroke-width="14" stroke-linecap="round"/>
+          <path d="M188 182C162 208 118 216 82 202C42 186 22 142 32 98C42 54 84 24 130 28C154 30 174 40 188 54" stroke="url(#wlGradRing)" stroke-width="14" stroke-linecap="round"/>
           <path d="M188 182C162 208 118 216 82 202C42 186 22 142 32 98C42 54 84 24 130 28" stroke="#111114" stroke-width="7" stroke-linecap="round"/>
-          <path d="M168 42C186 38 206 48 205 62C204 74 184 78 164 69C152 64 152 46 168 42Z" fill="#121215" stroke="url(#wlOrangeRing)" stroke-width="4.5"/>
+          <path d="M168 42C186 38 206 48 205 62C204 74 184 78 164 69C152 64 152 46 168 42Z" fill="#121215" stroke="url(#wlGradRing)" stroke-width="4.5"/>
           <circle cx="182" cy="54" r="7.5" fill="#FF7B00"/>
           <circle cx="184" cy="53" r="4" fill="#09090B"/>
           <circle cx="185.5" cy="51.5" r="1.6" fill="#FFFFFF"/>
           <path d="M114 54L104 76M104 76L92 74M104 76L98 86M104 76L112 85" stroke="#FF7B00" stroke-width="4" stroke-linecap="round"/>
           <path d="M112 184L104 162M104 162L92 164M104 162L98 152M104 162L113 153" stroke="#FF7B00" stroke-width="4" stroke-linecap="round"/>
-          <path d="M36 86L60 156L86 106L112 156L136 86H115L102 126L86 94L70 126L57 86H36Z" fill="url(#wlLetterMetal)" stroke="url(#wlOrangeRing)" stroke-width="5" stroke-linejoin="round"/>
-          <path d="M144 86V156H202V136H165V86H144Z" fill="url(#wlLetterMetal)" stroke="url(#wlOrangeRing)" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M36 86L60 156L86 106L112 156L136 86H115L102 126L86 94L70 126L57 86H36Z" fill="url(#wlGradMetal)" stroke="url(#wlGradRing)" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M144 86V156H202V136H165V86H144Z" fill="url(#wlGradMetal)" stroke="url(#wlGradRing)" stroke-width="5" stroke-linejoin="round"/>
         </svg>
       </div>
 
       <h1 class="font-display text-2xl sm:text-3xl font-black tracking-wider text-white">
-        GOL A <span class="text-orange-500">GOL</span>
+        WL GOL A <span class="text-orange-500">GOL</span>
       </h1>
-      <p class="text-slate-400 text-sm mt-1">
-        Olá• Bem - vindo a festa do Arthur • Aqui voçê desafia convidados para um Duelos Turbo 1x1
+      <p class="text-xs sm:text-sm text-slate-400 mt-1">
+        Arena da Festa • Sala Única 26+ Jogadores • Wi-Fi &amp; 4G/5G
       </p>
 
-      <div class="mt-4 inline-flex items-center gap-3 px-4 py-2 rounded-2xl bg-black/60 border border-orange-500/20 text-xs text-slate-300">
-        <span>⏱️ Partida: <strong id="loginConfigDuration" class="text-amber-400">02:00</strong></span>
+      <div class="mt-4 inline-flex items-center gap-3 px-4 py-2 rounded-2xl bg-black/55 border border-orange-500/20 text-xs text-slate-300">
+        <span>⏱️ Tempo: <strong id="homeDurationLabel" class="text-amber-400">2 min</strong></span>
         <span class="text-slate-600">•</span>
-        <span>👥 Sala: <strong id="loginOnlineCount" class="text-emerald-400">0</strong>/<span id="loginMaxPlayers">30</span></span>
+        <span>👥 Na sala: <strong id="homeOnlineCount" class="text-emerald-400">0</strong>/<strong id="homeMaxPlayersLabel" class="text-white">30</strong></span>
       </div>
 
-      <form id="formEnterArena" class="mt-6 space-y-4 text-left">
+      <form id="formJoinRoom" class="mt-6 space-y-4 text-left">
         <div>
-          <label for="inputPlayerName" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
-            Digite seu Nome para Entrar
+          <label for="playerNameInput" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+            Seu Nome na Sala
           </label>
           <input
-            id="inputPlayerName"
+            id="playerNameInput"
             type="text"
-            maxlength="22"
+            maxlength="24"
             required
             autocomplete="off"
-            placeholder="Ex: Lucas, Camisa 10, Gabriel..."
-            class="w-full px-4 py-3.5 rounded-2xl bg-[#0a0a0c] border border-slate-700 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/30 text-white placeholder-slate-500 text-base font-semibold outline-none transition"
+            placeholder="Digite seu nome..."
+            class="w-full px-4 py-3.5 rounded-2xl bg-black/70 border border-slate-700 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/30 text-white placeholder-slate-500 font-semibold text-base outline-none transition"
           />
         </div>
 
         <button
           type="submit"
-          id="btnEnterLobby"
-          class="wl-btn-primary w-full py-4 rounded-2xl font-display font-black text-white text-base sm:text-lg tracking-wider uppercase flex items-center justify-center gap-2 cursor-pointer"
+          class="wl-btn-orange w-full py-4 rounded-2xl font-display font-black text-white text-base sm:text-lg tracking-wider uppercase cursor-pointer"
         >
-          <span>ENTRAR NA SALA</span>
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-          </svg>
+          Entrar na Sala
         </button>
       </form>
     </div>
-
-    <p class="mt-5 text-xs text-slate-500 text-center max-w-sm">
-      Sala Única da Festa • Compatível com Wi-Fi e 4G/5G • 26+ jogadores simultâneos
-    </p>
   </section>
 
-  <!-- ========================================================= -->
-  <!-- TELA 2: SALA ÚNICA DE ESPERA E DESAFIOS                   -->
-  <!-- ========================================================= -->
-  <section id="screenLobby" class="hidden flex-1 flex flex-col max-w-4xl w-full mx-auto p-4 sm:p-6">
-    <header class="wl-card rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 mb-5">
+  <!-- ===================================================================== -->
+  <!-- TELA 2: SALA ÚNICA DE ESPERA E DESAFIOS                              -->
+  <!-- ===================================================================== -->
+  <section id="screenRoom" class="hidden flex-1 flex flex-col max-w-4xl w-full mx-auto p-4 sm:p-6">
+    <header class="wl-panel rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 mb-5">
       <div class="flex items-center gap-3.5">
-        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#0a0a0c] border border-orange-500/35 p-1.5 flex items-center justify-center shrink-0">
+        <div class="w-12 h-12 rounded-2xl bg-black/70 border border-orange-500/35 p-1.5 flex items-center justify-center shrink-0">
           <img
             src="72A5049E-AA35-4C50-B942-C3CB8CF25A21.png"
             alt="WL"
             draggable="false"
             class="w-full h-full object-contain"
-            onerror="this.style.display='none'; document.getElementById('wlFallbackLogoHeader').classList.remove('hidden');"
+            onerror="this.style.display='none'; document.getElementById('roomSvgFallback').classList.remove('hidden');"
           />
-          <span id="wlFallbackLogoHeader" class="hidden font-display font-black text-orange-500 text-lg">WL</span>
+          <span id="roomSvgFallback" class="hidden font-display font-black text-orange-500 text-base">WL</span>
         </div>
         <div>
           <div class="flex flex-wrap items-center gap-2">
-            <h2 class="font-display font-black text-base sm:text-xl text-white tracking-wide">
-              SALA ÚNICA • FESTA Arthur
-            </h2>
-            <span id="lobbyRoleBadge" class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-              REDE ATIVA
+            <h2 class="font-display font-black text-base sm:text-xl text-white">SALA ÚNICA • WL ARENA</h2>
+            <span id="roomBrokerBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+              ONLINE
             </span>
           </div>
           <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
-            Olá, <strong id="lobbyMyName" class="text-orange-400">Jogador</strong> • Partida: <strong id="lobbyDurationBadge" class="text-amber-400">02:00</strong>
+            Jogador: <strong id="roomMyName" class="text-orange-400">---</strong> • Partida: <strong id="roomDurationBadge" class="text-amber-400">2 min</strong>
           </p>
         </div>
       </div>
 
       <div class="flex items-center gap-2.5 ml-auto">
-        <div class="px-3.5 py-2 rounded-2xl bg-[#0a0a0c] border border-orange-500/25 text-xs sm:text-sm font-bold text-slate-200">
-          👥 <span id="lobbyCountOnline" class="text-orange-400">1</span>/<span id="lobbyCountMax">30</span> na sala
+        <div class="px-3.5 py-2 rounded-2xl bg-black/70 border border-orange-500/25 text-xs sm:text-sm font-bold text-slate-200">
+          👥 <span id="roomOnlineCount" class="text-orange-400">1</span>/<span id="roomMaxCount">30</span>
         </div>
         <button
+          id="btnExitRoomToHome"
           type="button"
-          id="btnLeaveLobby"
-          class="px-3.5 py-2.5 rounded-2xl bg-zinc-900 hover:bg-rose-600/20 text-slate-300 hover:text-rose-400 border border-zinc-700 hover:border-rose-500/40 text-xs sm:text-sm font-bold transition"
+          class="px-3.5 py-2.5 rounded-2xl bg-zinc-900 hover:bg-rose-950/70 text-slate-300 hover:text-rose-300 border border-zinc-700 hover:border-rose-500/40 text-xs sm:text-sm font-bold transition cursor-pointer"
         >
-          Sair
+          Sair do Jogo
         </button>
       </div>
     </header>
 
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-      <div class="flex items-center gap-2 text-sm text-slate-300">
-        <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-        <span>Toque no nome de quem estiver <strong>Disponível</strong> para desafiar:</span>
-      </div>
+      <p class="text-xs sm:text-sm text-slate-300 flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>
+        <span>Toque no nome de alguém <strong>Disponível</strong> para enviar um desafio.</span>
+      </p>
       <input
-        id="inputSearchPlayer"
+        id="roomFilterInput"
         type="text"
-        placeholder="Filtrar participante..."
-        class="px-3.5 py-2 rounded-xl bg-[#141418] border border-zinc-700 focus:border-orange-500 text-sm text-white placeholder-slate-500 outline-none w-full sm:w-60"
+        placeholder="Buscar na sala..."
+        class="px-3.5 py-2 rounded-xl wl-panel border border-zinc-700 focus:border-orange-500 text-sm text-white placeholder-slate-500 outline-none w-full sm:w-56"
       />
     </div>
 
-    <div id="playersGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pb-8"></div>
+    <div id="roomPlayersList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pb-8"></div>
   </section>
 
-  <!-- ========================================================= -->
-  <!-- TELA 3: PARTIDA GOL A GOL (CANVAS + PLACAR + DESISTIR)    -->
-  <!-- ========================================================= -->
-  <section id="screenGame" class="hidden flex-1 flex flex-col items-center justify-between p-2 sm:p-4 max-w-2xl w-full mx-auto">
-    <div class="w-full wl-card rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5 flex items-center justify-between gap-2 mb-2">
+  <!-- ===================================================================== -->
+  <!-- TELA 3: PARTIDA GOL A GOL (CAMPO HORIZONTAL + PLACAR + DESISTIR)      -->
+  <!-- ===================================================================== -->
+  <section id="screenMatch" class="hidden flex-1 flex flex-col items-center justify-between p-2 sm:p-4 max-w-5xl w-full mx-auto">
+    <!-- Barra superior com placar, cronômetro e desistência -->
+    <div class="w-full wl-panel rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5 flex items-center justify-between gap-2 mb-2">
       <div class="flex items-center gap-2 min-w-0 flex-1">
-        <div class="w-3 h-3 rounded-full bg-sky-400 shrink-0 shadow-[0_0_10px_#38bdf8]"></div>
-        <span id="hudOpponentName" class="font-bold text-xs sm:text-sm text-slate-200 truncate">Oponente</span>
+        <span class="w-3 h-3 rounded-full bg-orange-500 shrink-0 shadow-[0_0_10px_#ff6b00]"></span>
+        <span id="hudP1Name" class="font-bold text-xs sm:text-sm text-orange-300 truncate">Jogador 1</span>
       </div>
 
-      <div class="flex items-center gap-2.5 sm:gap-4 px-3 py-1 rounded-xl bg-[#0a0a0c] border border-orange-500/35 shrink-0">
-        <span id="hudOpponentScore" class="font-display font-black text-xl sm:text-2xl text-sky-400">0</span>
+      <div class="flex items-center gap-3 sm:gap-5 px-3.5 py-1 rounded-xl bg-black/75 border border-orange-500/35 shrink-0">
+        <span id="hudP1Score" class="font-display font-black text-xl sm:text-2xl text-orange-400">0</span>
         <div class="text-center">
-          <div id="hudTimer" class="font-display font-black text-sm sm:text-base text-amber-400 tracking-wider">02:00</div>
+          <div id="hudClock" class="font-display font-black text-sm sm:text-base text-amber-300 tracking-wider">02:00</div>
           <div class="text-[9px] uppercase tracking-widest text-slate-500 font-bold">TEMPO</div>
         </div>
-        <span id="hudMyScore" class="font-display font-black text-xl sm:text-2xl text-orange-500">0</span>
+        <span id="hudP2Score" class="font-display font-black text-xl sm:text-2xl text-sky-400">0</span>
       </div>
 
       <div class="flex items-center justify-end gap-2 min-w-0 flex-1">
-        <span id="hudMyName" class="font-bold text-xs sm:text-sm text-white truncate hidden sm:inline">Você</span>
+        <span id="hudP2Name" class="font-bold text-xs sm:text-sm text-sky-300 truncate hidden sm:inline">Jogador 2</span>
         <button
+          id="btnForfeitGame"
           type="button"
-          id="btnForfeitMatch"
-          title="Desistir da partida"
-          class="px-2.5 py-1.5 rounded-lg bg-rose-950/70 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/40 text-[11px] font-bold transition shrink-0"
+          class="px-2.5 py-1.5 rounded-lg bg-rose-950/80 hover:bg-rose-600 text-rose-200 hover:text-white border border-rose-500/40 text-[11px] font-bold transition shrink-0 cursor-pointer"
         >
-          Desistir
+          Desistir da Partida
         </button>
       </div>
     </div>
 
-    <div id="canvasWrapper" class="relative w-full flex-1 flex items-center justify-center my-1 min-h-[380px]">
-      <canvas id="gameCanvas"></canvas>
+    <!-- Área do campo -->
+    <div id="pitchContainer" class="relative w-full flex-1 flex items-center justify-center min-h-[270px] sm:min-h-[380px]">
+      <canvas id="pitchCanvas"></canvas>
 
-      <!-- Contagem Regressiva de 5 Segundos -->
-      <div id="countdownOverlay" class="hidden absolute inset-0 rounded-2xl bg-[#0a0a0c]/85 backdrop-blur-sm flex flex-col items-center justify-center z-20 p-4 text-center">
-        <p class="text-xs sm:text-sm uppercase tracking-widest text-amber-400 font-bold mb-2">
-          Prepare-se! A partida vai começar
-        </p>
-        <div id="countdownDigit" class="countdown-number font-display font-black text-7xl sm:text-8xl text-white drop-shadow-[0_0_28px_rgba(255,107,0,0.9)]">
+      <!-- Contagem regressiva sincronizada de 5 segundos -->
+      <div id="countdownBox" class="hidden absolute inset-0 rounded-2xl bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center z-20 p-4 text-center">
+        <span class="text-xs sm:text-sm uppercase tracking-widest text-amber-400 font-extrabold mb-2">
+          A partida vai começar em
+        </span>
+        <div id="countdownValue" class="pop-in font-display font-black text-7xl sm:text-8xl text-white drop-shadow-[0_0_26px_rgba(255,107,0,0.9)]">
           5
         </div>
-        <p class="text-xs text-slate-300 mt-4 max-w-xs">
-          Arraste seu batedor na metade inferior para defender e marcar gols rápidos!
+        <p class="text-xs sm:text-sm text-slate-300 mt-4 max-w-sm">
+          Arraste o dedo (ou use WASD / Setas) para defender seu gol e balançar a rede adversária!
         </p>
       </div>
 
-      <!-- Banner Animado de Gol -->
-      <div id="goalBannerOverlay" class="hidden pointer-events-none absolute inset-0 flex items-center justify-center z-10">
-        <div class="goal-burst-anim px-8 py-4 rounded-3xl bg-gradient-to-r from-orange-600 via-amber-500 to-orange-600 border-2 border-white shadow-[0_0_55px_rgba(255,107,0,0.95)] text-center">
-          <div class="font-display font-black text-4xl sm:text-5xl text-white tracking-wider drop-shadow">GOOOOL!</div>
-          <div id="goalScorerLabel" class="text-xs sm:text-sm font-extrabold text-white mt-1 uppercase tracking-wide">Golaço!</div>
+      <!-- Banner de Gol -->
+      <div id="goalBannerBox" class="hidden pointer-events-none absolute inset-0 flex items-center justify-center z-20 p-4">
+        <div class="pop-in px-7 py-4 rounded-3xl bg-gradient-to-r from-orange-600 via-amber-500 to-orange-600 border-2 border-white shadow-[0_0_50px_rgba(255,107,0,0.95)] text-center">
+          <div class="font-display font-black text-3xl sm:text-5xl text-white tracking-wider">GOOOOL!</div>
+          <div id="goalBannerScorer" class="text-xs sm:text-sm font-extrabold text-white uppercase tracking-wider mt-1">
+            Gol marcado!
+          </div>
         </div>
       </div>
     </div>
 
-    <div class="w-full flex items-center justify-between gap-3 mt-1.5">
+    <!-- Rodapé de controles e áudio -->
+    <div class="w-full flex items-center justify-between gap-3 mt-2 text-xs text-slate-400">
       <button
+        id="btnSoundToggle"
         type="button"
-        id="btnToggleSound"
-        class="px-3.5 py-2 rounded-xl bg-[#141418] border border-zinc-700 text-slate-300 text-xs font-bold hover:border-orange-500/50 transition"
+        class="px-3.5 py-2 rounded-xl wl-panel border border-zinc-700 hover:border-orange-500/50 text-slate-200 font-bold transition cursor-pointer"
       >
-        🔊 Som: ON
+        🔊 Som: Ligado
       </button>
-      <span class="text-[11px] text-slate-400 text-right">
-        Arraste com o dedo (ou mouse / setas) para rebater
-      </span>
+      <span class="text-right">Toque/arraste no campo ou use WASD / Setas</span>
     </div>
   </section>
 
-  <!-- ========================================================= -->
-  <!-- MODAL 1: VOCÊ FOI DESAFIADO (ACEITAR / RECUSAR)           -->
-  <!-- ========================================================= -->
-  <div id="modalIncomingChallenge" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="wl-card wl-glow w-full max-w-sm rounded-3xl p-6 text-center border-2 border-orange-500">
+  <!-- ===================================================================== -->
+  <!-- MODAL: VOCÊ FOI DESAFIADO!                                           -->
+  <!-- ===================================================================== -->
+  <div id="modalChallengeIncoming" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="wl-panel wl-glow pop-in w-full max-w-sm rounded-3xl p-6 text-center border-2 border-orange-500">
       <div class="relative mx-auto w-20 h-20 mb-3 flex items-center justify-center">
         <span class="absolute inset-0 rounded-full bg-orange-500/35 animate-ring"></span>
         <div class="relative w-16 h-16 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-3xl shadow-lg">
@@ -386,2127 +372,2063 @@
       </div>
 
       <span class="inline-block px-3 py-1 rounded-full bg-orange-500/20 text-amber-400 text-xs font-extrabold uppercase tracking-wider mb-2">
-        Desafio Recebido
+        Novo Desafio
       </span>
 
-      <h3 class="font-display text-xl sm:text-2xl font-black text-white leading-tight">
+      <h3 class="font-display text-xl sm:text-2xl font-black text-white">
         VOCÊ FOI DESAFIADO!
       </h3>
 
-      <p class="text-slate-300 text-sm mt-2">
-        <strong id="challengerNameText" class="text-orange-400 text-base">Jogador</strong> quer jogar Gol a Gol com você!
+      <p class="text-sm text-slate-300 mt-2">
+        <strong id="incomingChallengerName" class="text-orange-400 text-base">Jogador</strong> chamou você para uma partida de Gol a Gol!
       </p>
 
-      <div class="mt-3 text-xs text-slate-400">
-        Expira em <strong id="challengeExpireTimer" class="text-white">15s</strong>
+      <div class="text-xs text-slate-400 mt-3">
+        Tempo para responder: <strong id="incomingChallengeTimer" class="text-white">15s</strong>
       </div>
 
       <div class="grid grid-cols-2 gap-3 mt-6">
         <button
-          type="button"
           id="btnDeclineChallenge"
-          class="py-3.5 rounded-2xl bg-zinc-800 hover:bg-zinc-700 text-slate-200 font-bold text-sm border border-zinc-600 transition active:scale-95"
+          type="button"
+          class="py-3.5 rounded-2xl bg-zinc-800 hover:bg-zinc-700 text-slate-200 font-bold text-sm border border-zinc-600 transition cursor-pointer"
         >
-          RECUSAR
+          Recusar
         </button>
         <button
-          type="button"
           id="btnAcceptChallenge"
-          class="wl-btn-primary py-3.5 rounded-2xl text-white font-display font-black text-sm tracking-wider transition active:scale-95"
+          type="button"
+          class="wl-btn-orange py-3.5 rounded-2xl text-white font-display font-black text-sm tracking-wider uppercase transition cursor-pointer"
         >
-          ACEITAR
+          Aceitar
         </button>
       </div>
     </div>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- MODAL 2: AGUARDANDO RESPOSTA DO DESAFIADO                 -->
-  <!-- ========================================================= -->
-  <div id="modalOutgoingChallenge" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="wl-card w-full max-w-sm rounded-3xl p-6 text-center">
-      <div class="w-14 h-14 mx-auto mb-3 rounded-full border-4 border-orange-500/30 border-t-orange-500 animate-spin"></div>
-      <h3 class="font-display text-lg font-black text-white">DESAFIO ENVIADO!</h3>
+  <!-- ===================================================================== -->
+  <!-- MODAL: AGUARDANDO RESPOSTA DO DESAFIADO                               -->
+  <!-- ===================================================================== -->
+  <div id="modalChallengeOutgoing" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="wl-panel w-full max-w-sm rounded-3xl p-6 text-center">
+      <div class="w-12 h-12 mx-auto mb-3 rounded-full border-4 border-orange-500/25 border-t-orange-500 animate-spin"></div>
+      <h3 class="font-display text-lg font-black text-white">DESAFIO ENVIADO</h3>
       <p class="text-sm text-slate-300 mt-2">
-        Aguardando resposta de <strong id="targetPlayerNameText" class="text-orange-400">Oponente</strong>...
+        Aguardando <strong id="outgoingTargetName" class="text-orange-400">Jogador</strong> aceitar ou recusar...
       </p>
-      <p class="text-xs text-slate-400 mt-1">Tempo restante: <span id="outgoingExpireTimer">15s</span></p>
+      <p class="text-xs text-slate-400 mt-1">
+        Expira em <span id="outgoingChallengeTimer">15s</span>
+      </p>
       <button
+        id="btnCancelOutgoingChallenge"
         type="button"
-        id="btnCancelOutgoing"
-        class="mt-5 w-full py-3 rounded-2xl bg-zinc-800 hover:bg-zinc-700 text-slate-300 text-xs font-bold border border-zinc-700 transition"
+        class="mt-5 w-full py-3 rounded-2xl bg-zinc-800 hover:bg-zinc-700 text-slate-300 text-xs font-bold border border-zinc-700 transition cursor-pointer"
       >
-        CANCELAR DESAFIO
+        Cancelar Desafio
       </button>
     </div>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- MODAL 3: CONFIRMAÇÃO DE DESISTÊNCIA                        -->
-  <!-- ========================================================= -->
-  <div id="modalConfirmForfeit" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="wl-card w-full max-w-sm rounded-3xl p-6 text-center border border-rose-500/45">
+  <!-- ===================================================================== -->
+  <!-- MODAL: CONFIRMAÇÃO DE DESISTÊNCIA                                   -->
+  <!-- ===================================================================== -->
+  <div id="modalForfeitConfirm" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="wl-panel w-full max-w-sm rounded-3xl p-6 text-center border border-rose-500/45">
       <div class="text-4xl mb-2">🏳️</div>
-      <h3 class="font-display text-lg font-black text-white">TEM CERTEZA?</h3>
+      <h3 class="font-display text-lg font-black text-white">DESISTIR DA PARTIDA?</h3>
       <p class="text-sm text-slate-300 mt-2">
-        Se você desistir agora, a partida encerra imediatamente e <strong>o oponente vencerá</strong>.
+        Se você desistir agora, a partida encerra na hora e a vitória vai para o adversário.
       </p>
       <div class="grid grid-cols-2 gap-3 mt-6">
         <button
+          id="btnForfeitNo"
           type="button"
-          id="btnCancelForfeit"
-          class="py-3 rounded-2xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-sm transition"
+          class="py-3 rounded-2xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-sm transition cursor-pointer"
         >
-          VOLTAR AO JOGO
+          Continuar
         </button>
         <button
+          id="btnForfeitYes"
           type="button"
-          id="btnConfirmForfeit"
-          class="py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-sm transition"
+          class="py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-sm transition cursor-pointer"
         >
-          DESISTIR
+          Confirmar
         </button>
       </div>
     </div>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- MODAL 4: FIM DE PARTIDA (PLACAR + VOLTAR SALA / SAIR)     -->
-  <!-- ========================================================= -->
-  <div id="modalMatchResult" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="wl-card wl-glow w-full max-w-md rounded-3xl p-6 sm:p-8 text-center border-2 border-orange-500/60">
-      <div id="resultIcon" class="text-5xl sm:text-6xl mb-2">🏆</div>
-      <h2 id="resultTitle" class="font-display text-2xl sm:text-3xl font-black text-white tracking-wide">
-        VITÓRIA!
+  <!-- ===================================================================== -->
+  <!-- MODAL: FIM DE PARTIDA                                                 -->
+  <!-- ===================================================================== -->
+  <div id="modalMatchEnd" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="wl-panel wl-glow pop-in w-full max-w-md rounded-3xl p-6 sm:p-8 text-center border-2 border-orange-500/60">
+      <div id="matchEndEmoji" class="text-5xl sm:text-6xl mb-2">🏆</div>
+      <h2 id="matchEndHeading" class="font-display text-2xl sm:text-3xl font-black text-white">
+        FIM DE JOGO!
       </h2>
-      <p id="resultSubtitle" class="text-sm text-slate-300 mt-1">
-        Fim do tempo regulamentar
+      <p id="matchEndReason" class="text-sm text-slate-300 mt-1">
+        Tempo encerrado
       </p>
 
-      <div class="my-6 p-4 rounded-2xl bg-[#0a0a0c] border border-zinc-800 flex items-center justify-around">
+      <div class="my-6 p-4 rounded-2xl bg-black/75 border border-zinc-800 flex items-center justify-around">
         <div class="text-center flex-1 min-w-0">
-          <div id="resMyName" class="text-xs font-bold text-orange-400 truncate">Você</div>
-          <div id="resMyScore" class="font-display font-black text-4xl text-white mt-1">0</div>
+          <div id="endP1Label" class="text-xs font-bold text-orange-400 truncate">Jogador 1</div>
+          <div id="endP1Score" class="font-display font-black text-4xl text-white mt-1">0</div>
         </div>
-        <div class="font-display font-black text-xl text-slate-600 px-3">X</div>
+        <div class="font-display font-black text-xl text-slate-600 px-2">X</div>
         <div class="text-center flex-1 min-w-0">
-          <div id="resOppName" class="text-xs font-bold text-sky-400 truncate">Oponente</div>
-          <div id="resOppScore" class="font-display font-black text-4xl text-white mt-1">0</div>
+          <div id="endP2Label" class="text-xs font-bold text-sky-400 truncate">Jogador 2</div>
+          <div id="endP2Score" class="font-display font-black text-4xl text-white mt-1">0</div>
         </div>
       </div>
 
       <div class="space-y-3">
         <button
+          id="btnPostBackToRoom"
           type="button"
-          id="btnResultBackToLobby"
-          class="wl-btn-primary w-full py-4 rounded-2xl font-display font-black text-white text-sm sm:text-base tracking-wider uppercase"
+          class="wl-btn-orange w-full py-4 rounded-2xl font-display font-black text-white text-sm sm:text-base tracking-wider uppercase cursor-pointer"
         >
-          VOLTAR PARA A SALA
+          Voltar para a Sala
         </button>
         <button
+          id="btnPostExitGame"
           type="button"
-          id="btnResultExitGame"
-          class="w-full py-3.5 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-slate-300 font-bold text-sm border border-zinc-700 transition"
+          class="w-full py-3.5 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-slate-300 font-bold text-sm border border-zinc-700 transition cursor-pointer"
         >
-          SAIR
+          Sair do Jogo
         </button>
       </div>
     </div>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- MODAL 5: ENGRENAGEM COM SENHA (CONFIGURAÇÕES DA FESTA)    -->
-  <!-- ========================================================= -->
-  <div id="modalAdminPanel" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="wl-card w-full max-w-md rounded-3xl p-6 border border-orange-500/40 max-h-[92dvh] overflow-y-auto">
+  <!-- ===================================================================== -->
+  <!-- MODAL: ENGRENAGEM COM SENHA (CONFIGURAÇÕES DO ORGANIZADOR)          -->
+  <!-- ===================================================================== -->
+  <div id="modalSettings" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="wl-panel w-full max-w-md rounded-3xl p-6 border border-orange-500/40 max-h-[92dvh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
         <div class="flex items-center gap-2">
           <span class="text-xl">⚙️</span>
-          <h3 class="font-display font-black text-base sm:text-lg text-white">CONFIGURAÇÕES DA FESTA</h3>
+          <h3 class="font-display font-black text-base sm:text-lg text-white">CONFIGURAÇÕES</h3>
         </div>
-        <button type="button" id="btnCloseAdminModal" class="p-2 rounded-xl bg-zinc-800 text-slate-400 hover:text-white">✕</button>
+        <button id="btnCloseSettings" type="button" class="p-2 rounded-xl bg-zinc-800 text-slate-300 hover:text-white cursor-pointer">✕</button>
       </div>
 
-      <form id="formAdminLogin" class="space-y-4">
+      <!-- Passo 1: Senha -->
+      <form id="formSettingsAuth" class="space-y-4">
         <p class="text-xs text-slate-300 leading-relaxed">
-          Área protegida por senha para configurar o tempo das partidas e capacidade da sala (26+ jogadores).
-          <span class="block text-slate-500 mt-1">(Senha padrão: <strong class="text-amber-400"></strong>)</span>
+          Digite a senha do organizador para ajustar a duração das partidas, capacidade da sala e ferramentas da festa.
+          <span class="block text-slate-500 mt-1">Senha inicial padrão: <strong class="text-amber-400">wl2026</strong></span>
         </p>
         <div>
-          <label for="inputAdminPass" class="block text-xs font-bold uppercase text-slate-400 mb-1">Senha de Acesso</label>
+          <label for="settingsPasswordInput" class="block text-xs font-bold uppercase text-slate-400 mb-1">Senha</label>
           <input
-            id="inputAdminPass"
+            id="settingsPasswordInput"
             type="password"
             required
             placeholder="Digite a senha..."
-            class="w-full px-4 py-3 rounded-2xl bg-[#0a0a0c] border border-zinc-700 focus:border-orange-500 text-white outline-none"
+            class="w-full px-4 py-3 rounded-2xl bg-black/70 border border-zinc-700 focus:border-orange-500 text-white outline-none"
           />
         </div>
-        <button type="submit" class="wl-btn-primary w-full py-3.5 rounded-2xl font-display font-bold text-white text-sm tracking-wider">
-          ENTRAR NAS CONFIGURAÇÕES
+        <button type="submit" class="wl-btn-orange w-full py-3.5 rounded-2xl font-display font-bold text-white text-sm tracking-wider cursor-pointer">
+          Desbloquear
         </button>
       </form>
 
-      <div id="adminControlsBox" class="hidden space-y-4">
+      <!-- Passo 2: Controles -->
+      <div id="settingsControlsBody" class="hidden space-y-4">
         <div>
-          <label for="selectMatchDuration" class="block text-xs font-bold uppercase text-slate-300 mb-1.5">
-            ⏱️ Tempo de Cada Partida
+          <label class="block text-xs font-bold uppercase text-slate-300 mb-1.5">
+            ⏱️ Duração da Partida (Minutos)
           </label>
-          <select
-            id="selectMatchDuration"
-            class="w-full px-4 py-3 rounded-2xl bg-[#0a0a0c] border border-zinc-700 focus:border-orange-500 text-white font-semibold outline-none"
-          >
-            <option value="60">1 Minuto (01:00)</option>
-            <option value="120" selected>2 Minutos (02:00 - Padrão)</option>
-            <option value="180">3 Minutos (03:00)</option>
-            <option value="300">5 Minutos (05:00)</option>
-            <option value="600">10 Minutos (10:00)</option>
-          </select>
+          <div class="grid grid-cols-5 gap-1.5 mb-2">
+            <button type="button" data-preset-min="1" class="preset-min-btn py-2 rounded-xl bg-zinc-800 hover:bg-orange-600/30 border border-zinc-700 text-xs font-extrabold text-slate-200 cursor-pointer">1m</button>
+            <button type="button" data-preset-min="2" class="preset-min-btn py-2 rounded-xl bg-zinc-800 hover:bg-orange-600/30 border border-zinc-700 text-xs font-extrabold text-slate-200 cursor-pointer">2m</button>
+            <button type="button" data-preset-min="3" class="preset-min-btn py-2 rounded-xl bg-zinc-800 hover:bg-orange-600/30 border border-zinc-700 text-xs font-extrabold text-slate-200 cursor-pointer">3m</button>
+            <button type="button" data-preset-min="5" class="preset-min-btn py-2 rounded-xl bg-zinc-800 hover:bg-orange-600/30 border border-zinc-700 text-xs font-extrabold text-slate-200 cursor-pointer">5m</button>
+            <button type="button" data-preset-min="10" class="preset-min-btn py-2 rounded-xl bg-zinc-800 hover:bg-orange-600/30 border border-zinc-700 text-xs font-extrabold text-slate-200 cursor-pointer">10m</button>
+          </div>
+          <input
+            id="settingsDurationMinInput"
+            type="number"
+            min="1"
+            max="30"
+            step="0.5"
+            value="2"
+            class="w-full px-4 py-3 rounded-2xl bg-black/70 border border-zinc-700 focus:border-orange-500 text-white font-semibold outline-none"
+          />
         </div>
 
         <div>
-          <label for="inputMaxPlayers" class="block text-xs font-bold uppercase text-slate-300 mb-1.5">
-            👥 Limite de Jogadores na Sala (mín. 26)
+          <label for="settingsMaxPlayersInput" class="block text-xs font-bold uppercase text-slate-300 mb-1.5">
+            👥 Limite Máximo de Jogadores (mín. 26)
           </label>
           <input
-            id="inputMaxPlayers"
+            id="settingsMaxPlayersInput"
             type="number"
             min="26"
-            max="120"
+            max="150"
             value="30"
-            class="w-full px-4 py-3 rounded-2xl bg-[#0a0a0c] border border-zinc-700 focus:border-orange-500 text-white font-semibold outline-none"
+            class="w-full px-4 py-3 rounded-2xl bg-black/70 border border-zinc-700 focus:border-orange-500 text-white font-semibold outline-none"
           />
         </div>
 
         <div>
-          <label for="inputNewAdminPass" class="block text-xs font-bold uppercase text-slate-300 mb-1.5">
-            🔑 Alterar Senha da Engrenagem
+          <label for="settingsNewPasswordInput" class="block text-xs font-bold uppercase text-slate-300 mb-1.5">
+            🔑 Nova Senha da Engrenagem
           </label>
           <input
-            id="inputNewAdminPass"
+            id="settingsNewPasswordInput"
             type="text"
-            placeholder="Deixe vazio para manter a senha atual"
-            class="w-full px-4 py-3 rounded-2xl bg-[#0a0a0c] border border-zinc-700 focus:border-orange-500 text-white text-sm outline-none"
+            placeholder="Deixe em branco para manter a atual"
+            class="w-full px-4 py-3 rounded-2xl bg-black/70 border border-zinc-700 focus:border-orange-500 text-white text-sm outline-none"
           />
         </div>
 
-        <div class="p-3.5 rounded-2xl bg-[#0a0a0c] border border-zinc-800 flex items-center justify-between gap-3">
+        <div class="p-3.5 rounded-2xl bg-black/70 border border-zinc-800 flex items-center justify-between gap-3">
           <div>
             <div class="text-xs font-bold text-white">🤖 Jogadores de Teste (26 na sala)</div>
-            <div class="text-[11px] text-slate-400">Simula a festa cheia para testar desafios</div>
+            <div class="text-[11px] text-slate-400">Alterna 26 jogadores simulados na sala</div>
           </div>
           <button
+            id="btnToggleTestPlayers"
             type="button"
-            id="btnToggleBots"
-            class="px-3.5 py-2 rounded-xl bg-zinc-800 text-slate-300 border border-zinc-700 text-xs font-extrabold transition"
+            class="px-3.5 py-2 rounded-xl bg-zinc-800 text-slate-200 border border-zinc-700 text-xs font-extrabold transition cursor-pointer"
           >
-            ATIVAR
+            Ativar
           </button>
         </div>
 
         <div class="pt-1 flex flex-col gap-2.5">
           <button
+            id="btnSaveSettings"
             type="button"
-            id="btnSaveAdminSettings"
-            class="wl-btn-primary w-full py-3.5 rounded-2xl font-display font-black text-white text-sm tracking-wider"
+            class="wl-btn-orange w-full py-3.5 rounded-2xl font-display font-black text-white text-sm tracking-wider uppercase cursor-pointer"
           >
-            SALVAR E SINCRONIZAR SALA
+            Salvar Configurações
           </button>
           <button
+            id="btnCleanInactivePlayers"
             type="button"
-            id="btnResetRoom"
-            class="w-full py-3 rounded-2xl bg-zinc-900 hover:bg-rose-950/60 text-amber-400 hover:text-rose-300 border border-zinc-700 text-xs font-bold transition"
+            class="w-full py-3 rounded-2xl bg-zinc-900 hover:bg-rose-950/60 text-amber-400 hover:text-rose-300 border border-zinc-700 text-xs font-bold transition cursor-pointer"
           >
-            🧹 Resetar Sala / Limpar Inativos
+            🧹 Limpar Jogadores Inativos
           </button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- MOTOR MULTIPLAYER WEBRTC (STUN + TURN) + RECONEXÃO 4G/5G   -->
-  <!-- ========================================================= -->
+  <!-- ===================================================================== -->
+  <!-- LÓGICA PRINCIPAL: REDE MQTT + SALA ÚNICA + DUELO GOL A GOL + ÁUDIO     -->
+  <!-- ===================================================================== -->
   <script>
-    /**
-     * ============================================================================
-     * CONFIGURAÇÃO DE REDES DISTINTAS (WI-FI + 4G/5G) VIA STUN E TURN
-     * ============================================================================
-     * Quando jogadores estão em redes diferentes (ex.: Wi-Fi da festa e 4G/5G),
-     * conexões diretas P2P podem ser bloqueadas por NAT/firewall.
-     * Adicione suas credenciais TURN abaixo (ou mantenha os servidores STUN padrão)
-     * para permitir a retransmissão de pacotes entre redes distintas.
-     *
-     * Nota de segurança: Como este arquivo roda no navegador (ex.: GitHub Pages),
-     * credenciais fixas aqui ficam visíveis ao cliente. Use credenciais TURN
-     * dedicadas para o evento e monitore o consumo no painel do provedor.
-     */
-    const ICE_SERVERS_CONFIG = [
-      { urls: "stun:stun.l.google.com:19302" },
-      { urls: "stun:stun1.l.google.com:19302" },
-      { urls: "stun:stun.metered.ca:80" }
-      // Exemplo de servidor TURN (descomente e preencha com suas credenciais):
-      // ,{
-      //   urls: "turn:SEU-SERVIDOR-TURN:80",
-      //   username: "SEU_USUARIO_TURN",
-      //   credential: "SUA_SENHA_TURN"
-      // },
-      // {
-      //   urls: "turns:SEU-SERVIDOR-TURN:443",
-      //   username: "SEU_USUARIO_TURN",
-      //   credential: "SUA_SENHA_TURN"
-      // }
-    ];
-
-    const MASTER_ROOM_PEER_ID = "wl-festa-arena-unica-v1";
-    const STORAGE_KEY_SETTINGS = "wl_arena_settings_v2";
-
-    const state = {
-      myId: "wl_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36),
-      myName: "",
-      inLobby: false,
-      inMatch: false,
-      soundEnabled: true,
-
-      peer: null,
-      isRoomHost: false,
-      hostConn: null,
-      clientConns: new Map(),
-      directMatchConn: null,
-      bc: null,
-
-      // Tempo inicial padrão de 2 minutos (120 segundos)
-      settings: {
-        durationSec: 120,
-        maxPlayers: 30,
-        adminPass: "wl2026",
-        botsEnabled: false
-      },
-
-      players: new Map(),
-      activeChallenge: null,
-      challengeInterval: null,
-      match: null,
-
-      heartbeatTimer: null,
-      matchSyncTimer: null,
-      hostElectionTimer: null,
-      reconnectTimer: null
-    };
-
-    try {
-      const savedSettings = JSON.parse(localStorage.getItem(STORAGE_KEY_SETTINGS));
-      if (savedSettings) {
-        state.settings = { ...state.settings, ...savedSettings };
-      }
-    } catch (e) {}
-
-    // ============================================================================
-    // BLOQUEIO DE SELEÇÃO POR CLIQUE DUPLO / TOQUE DUPLO NA PÁGINA E NO JOGO
-    // ============================================================================
-    function clearAnyBrowserSelection() {
-      try {
-        const sel = window.getSelection ? window.getSelection() : null;
-        if (sel && sel.removeAllRanges) sel.removeAllRanges();
-      } catch (e) {}
-    }
-
-    document.addEventListener("dblclick", (e) => {
-      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
-      if (tag !== "input" && tag !== "textarea" && tag !== "select") {
-        e.preventDefault();
-        clearAnyBrowserSelection();
-      }
-    }, { passive: false });
-
-    document.addEventListener("selectstart", (e) => {
-      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
-      if (tag !== "input" && tag !== "textarea" && tag !== "select") {
-        e.preventDefault();
-      }
-    }, { passive: false });
-
-    document.addEventListener("contextmenu", (e) => {
-      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
-      if (tag !== "input" && tag !== "textarea" && tag !== "select") {
-        e.preventDefault();
-      }
-    });
-
-    // ============================================================================
-    // SINTETIZADOR DE ÁUDIO EMOCIONANTE (WEB AUDIO API)
-    // ============================================================================
-    const SoundFX = {
-      ctx: null,
-      init() {
-        if (!this.ctx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) this.ctx = new AudioCtx();
-        }
-        if (this.ctx && this.ctx.state === "suspended") {
-          this.ctx.resume().catch(() => {});
-        }
-      },
-      tone(freq, type, dur, vol = 0.24, slideTo = null, delay = 0) {
-        if (!state.soundEnabled) return;
-        this.init();
-        if (!this.ctx) return;
-        try {
-          const now = this.ctx.currentTime + delay;
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = type;
-          osc.frequency.setValueAtTime(freq, now);
-          if (slideTo) {
-            osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + dur);
-          }
-          gain.gain.setValueAtTime(0.001, now);
-          gain.gain.linearRampToValueAtTime(vol, now + 0.012);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(now);
-          osc.stop(now + dur + 0.02);
-        } catch (e) {}
-      },
-      noiseBurst(dur, vol = 0.28, filterFreq = 900, delay = 0) {
-        if (!state.soundEnabled) return;
-        this.init();
-        if (!this.ctx) return;
-        try {
-          const now = this.ctx.currentTime + delay;
-          const bufferSize = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
-          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-          const data = buffer.getChannelData(0);
-          for (let i = 0; i < bufferSize; i++) {
-            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.5);
-          }
-          const src = this.ctx.createBufferSource();
-          src.buffer = buffer;
-
-          const filter = this.ctx.createBiquadFilter();
-          filter.type = "bandpass";
-          filter.frequency.setValueAtTime(filterFreq, now);
-          filter.Q.setValueAtTime(1.4, now);
-
-          const gain = this.ctx.createGain();
-          gain.gain.setValueAtTime(vol, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-
-          src.connect(filter);
-          filter.connect(gain);
-          gain.connect(this.ctx.destination);
-          src.start(now);
-          src.stop(now + dur + 0.02);
-        } catch (e) {}
-      },
-      kick(powerRatio = 0.7) {
-        const clamped = Math.max(0.2, Math.min(1.3, powerRatio));
-        this.tone(150 + clamped * 95, "triangle", 0.12, Math.min(0.45, 0.24 * clamped), 48);
-        this.noiseBurst(0.055, Math.min(0.32, 0.16 * clamped), 1300);
-      },
-      post() {
-        this.tone(360, "square", 0.09, 0.18, 165);
-        this.tone(540, "sine", 0.08, 0.16, 260);
-      },
-      beep(high = false) {
-        if (high) {
-          this.tone(660, "triangle", 0.14, 0.28, 880, 0);
-          this.tone(990, "triangle", 0.26, 0.32, 1320, 0.11);
-        } else {
-          this.tone(540, "sine", 0.14, 0.24, 620, 0);
-        }
-      },
-      whistle() {
-        this.tone(2720, "sine", 0.13, 0.24, 2980, 0);
-        this.tone(2640, "triangle", 0.11, 0.14, 2900, 0);
-        this.tone(2880, "sine", 0.34, 0.26, 2350, 0.15);
-        this.tone(2780, "triangle", 0.32, 0.14, 2280, 0.15);
-      },
-      goal() {
-        // Impacto grave + onda de energia + fanfarra festiva de gol + apito
-        this.tone(110, "sine", 0.35, 0.42, 36, 0);
-        this.noiseBurst(0.38, 0.34, 750, 0.02);
-
-        const notes = [
-          { f: 523.25, t: 0.06, d: 0.14 },
-          { f: 659.25, t: 0.18, d: 0.14 },
-          { f: 783.99, t: 0.30, d: 0.18 },
-          { f: 1046.50, t: 0.46, d: 0.45 },
-          { f: 783.99, t: 0.72, d: 0.12 },
-          { f: 1046.50, t: 0.85, d: 0.55 }
-        ];
-        notes.forEach((n) => {
-          this.tone(n.f, "sawtooth", n.d, 0.18, null, n.t);
-          this.tone(n.f * 1.5, "triangle", n.d * 0.9, 0.12, null, n.t + 0.02);
-        });
-
-        this.tone(2820, "sine", 0.42, 0.22, 3050, 0.35);
-
-        if (navigator.vibrate) {
-          try { navigator.vibrate([120, 60, 120, 60, 260]); } catch (e) {}
-        }
-      },
-      challenge() {
-        this.tone(587.33, "triangle", 0.14, 0.28, null, 0);
-        this.tone(783.99, "triangle", 0.14, 0.28, null, 0.13);
-        this.tone(987.77, "triangle", 0.28, 0.32, null, 0.26);
-      }
-    };
-
-    // ============================================================================
-    // UTILITÁRIOS DE UI
-    // ============================================================================
-    function showToast(msg, type = "info") {
-      const box = document.getElementById("toastContainer");
-      const el = document.createElement("div");
-      const styles = {
-        info: "bg-[#141418]/95 border-orange-500/50 text-white",
-        success: "bg-emerald-950/95 border-emerald-500/60 text-emerald-100",
-        warn: "bg-amber-950/95 border-amber-500/60 text-amber-100",
-        error: "bg-rose-950/95 border-rose-500/60 text-rose-100"
-      };
-      el.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-semibold text-center transition-all duration-300 ${styles[type] || styles.info}`;
-      el.textContent = msg;
-      box.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = "0";
-        el.style.transform = "translateY(-8px)";
-        setTimeout(() => el.remove(), 300);
-      }, 3300);
-    }
-
-    function switchScreen(id) {
-      ["screenLogin", "screenLobby", "screenGame"].forEach((s) => {
-        document.getElementById(s).classList.add("hidden");
-      });
-      document.getElementById(id).classList.remove("hidden");
-      clearAnyBrowserSelection();
-    }
-
-    function formatTime(sec) {
-      const s = Math.max(0, Math.floor(sec));
-      const m = String(Math.floor(s / 60)).padStart(2, "0");
-      const r = String(s % 60).padStart(2, "0");
-      return `${m}:${r}`;
-    }
-
-    function escapeHtml(str) {
-      const div = document.createElement("div");
-      div.textContent = str;
-      return div.innerHTML;
-    }
-
-    function updateConnectionBadge(text, color = "emerald") {
-      const dot = document.getElementById("connDot");
-      const label = document.getElementById("connText");
-      const colors = {
-        emerald: "bg-emerald-400 shadow-[0_0_8px_#34d399]",
-        amber: "bg-amber-400 animate-pulse",
-        orange: "bg-orange-500 shadow-[0_0_8px_#ff6b00]"
-      };
-      dot.className = `w-2.5 h-2.5 rounded-full ${colors[color] || colors.emerald}`;
-      label.textContent = text;
-    }
-
-    // ============================================================================
-    // REDE MULTI-DISPOSITIVO (PEERJS STUN/TURN + RECONEXÃO 4G/5G + BROADCAST)
-    // ============================================================================
-    function createPeerInstance(peerId) {
-      return new Peer(peerId, {
-        debug: 0,
-        config: {
-          iceServers: ICE_SERVERS_CONFIG,
-          iceCandidatePoolSize: 4
-        }
-      });
-    }
-
-    function scheduleNetworkReconnect(delayMs = 1500) {
-      clearTimeout(state.reconnectTimer);
-      state.reconnectTimer = setTimeout(() => {
-        if (!navigator.onLine) {
-          updateConnectionBadge("Sem sinal de rede (Wi-Fi / 4G/5G)...", "amber");
-          return;
-        }
-        tryBecomeRoomHost();
-      }, delayMs);
-    }
-
-    function initNetwork() {
-      if ("BroadcastChannel" in window) {
-        state.bc = new BroadcastChannel("wl_gol_a_gol_festa_channel");
-        state.bc.onmessage = (ev) => {
-          if (ev.data) handleNetworkPacket(ev.data, "broadcast");
-        };
-      }
-
-      window.addEventListener("storage", (ev) => {
-        if (ev.key === STORAGE_KEY_SETTINGS && ev.newValue) {
-          try {
-            const parsed = JSON.parse(ev.newValue);
-            state.settings = { ...state.settings, ...parsed };
-            syncBotsRoster();
-            updateSettingsUI();
-          } catch (e) {}
-        }
-      });
-
-      window.addEventListener("online", () => {
-        updateConnectionBadge("Conexão restaurada! Reconectando...", "emerald");
-        scheduleNetworkReconnect(400);
-      });
-
-      window.addEventListener("offline", () => {
-        updateConnectionBadge("Sem conexão de rede no momento...", "amber");
-      });
-
-      if (typeof Peer === "undefined") {
-        updateConnectionBadge("Modo Local Multi-Abas Ativo", "orange");
-        syncBotsRoster();
-        updateSettingsUI();
-        return;
-      }
-
-      tryBecomeRoomHost();
-    }
-
-    function tryBecomeRoomHost() {
-      if (state.peer) {
-        try { state.peer.destroy(); } catch (e) {}
-        state.peer = null;
-      }
-
-      const hostPeer = createPeerInstance(MASTER_ROOM_PEER_ID);
-
-      hostPeer.on("open", () => {
-        state.peer = hostPeer;
-        state.isRoomHost = true;
-        updateConnectionBadge("Sala Única Ativa (Central • Wi-Fi & 4G/5G)", "emerald");
-        document.getElementById("lobbyRoleBadge").textContent = "CENTRAL DA SALA";
-
-        hostPeer.on("connection", (conn) => {
-          if (conn.metadata?.type === "match_duel") {
-            bindDirectMatchConnection(conn);
-          } else {
-            setupHostClientConnection(conn);
-          }
-        });
-
-        syncBotsRoster();
-        updateSettingsUI();
-        if (state.inLobby || state.inMatch) {
-          announcePresence();
-          broadcastRosterUpdate();
-        }
-      });
-
-      hostPeer.on("disconnected", () => {
-        updateConnectionBadge("Sinal oscilou (4G/5G). Reconectando...", "amber");
-        if (hostPeer && !hostPeer.destroyed) {
-          try { hostPeer.reconnect(); } catch (e) { scheduleNetworkReconnect(1500); }
-        }
-      });
-
-      hostPeer.on("error", (err) => {
-        if (err.type === "unavailable-id") {
-          try { hostPeer.destroy(); } catch (e) {}
-          connectAsRoomClient();
-        } else {
-          updateConnectionBadge("Reconectando à rede da festa...", "amber");
-          scheduleNetworkReconnect(2500);
-        }
-      });
-    }
-
-    function connectAsRoomClient() {
-      const clientPeer = createPeerInstance(state.myId);
-
-      clientPeer.on("open", () => {
-        state.peer = clientPeer;
-        state.isRoomHost = false;
-
-        clientPeer.on("connection", (incomingConn) => {
-          if (incomingConn.metadata?.type === "match_duel") {
-            bindDirectMatchConnection(incomingConn);
-          }
-        });
-
-        const conn = clientPeer.connect(MASTER_ROOM_PEER_ID, { reliable: true });
-        state.hostConn = conn;
-
-        conn.on("open", () => {
-          updateConnectionBadge("Conectado à Sala da Festa (Wi-Fi / 4G/5G)", "emerald");
-          document.getElementById("lobbyRoleBadge").textContent = "CONECTADO • WI-FI / 4G/5G";
-          if (state.inLobby || state.inMatch) {
-            announcePresence();
-          }
-          conn.send({ type: "REQUEST_SYNC", fromId: state.myId });
-        });
-
-        conn.on("data", (packet) => {
-          handleNetworkPacket(packet, "host");
-        });
-
-        conn.on("close", () => {
-          state.hostConn = null;
-          updateConnectionBadge("Reconectando à sala da festa...", "amber");
-          clearTimeout(state.hostElectionTimer);
-          state.hostElectionTimer = setTimeout(() => {
-            tryBecomeRoomHost();
-          }, 500 + Math.random() * 900);
-        });
-
-        conn.on("error", () => {
-          scheduleNetworkReconnect(2000);
-        });
-      });
-
-      clientPeer.on("disconnected", () => {
-        updateConnectionBadge("Oscilação de rede. Reconectando...", "amber");
-        if (clientPeer && !clientPeer.destroyed) {
-          try { clientPeer.reconnect(); } catch (e) { scheduleNetworkReconnect(1500); }
-        }
-      });
-
-      clientPeer.on("error", () => {
-        scheduleNetworkReconnect(2500);
-      });
-    }
-
-    function setupHostClientConnection(conn) {
-      conn.on("open", () => {
-        state.clientConns.set(conn.peer, conn);
-        conn.send({
-          type: "FULL_SYNC",
-          settings: state.settings,
-          players: Array.from(state.players.values())
-        });
-      });
-
-      conn.on("data", (packet) => {
-        handleNetworkPacket(packet, conn.peer);
-        if (packet && packet.relay !== false && !isMatchPacket(packet.type)) {
-          broadcastFromHost(packet, conn.peer);
-        } else if (packet && isMatchPacket(packet.type)) {
-          relayMatchPacketToOpponent(packet, conn.peer);
-        }
-      });
-
-      conn.on("close", () => {
-        state.clientConns.delete(conn.peer);
-        if (state.players.has(conn.peer)) {
-          state.players.delete(conn.peer);
-          broadcastRosterUpdate();
-          renderPlayersList();
-        }
-      });
-    }
-
-    function isMatchPacket(type) {
-      return type === "MATCH_STATE" || type === "MATCH_GOAL" || type === "MATCH_END";
-    }
-
-    function relayMatchPacketToOpponent(packet, fromPeerId) {
-      if (!state.isRoomHost) return;
-      const targetId = packet.targetId;
-      if (targetId && state.clientConns.has(targetId)) {
-        const targetConn = state.clientConns.get(targetId);
-        if (targetConn && targetConn.open) {
-          try { targetConn.send(packet); } catch (e) {}
-        }
-        return;
-      }
-      broadcastFromHost(packet, fromPeerId);
-    }
-
-    function broadcastFromHost(packet, excludePeerId = null) {
-      if (!state.isRoomHost) return;
-      state.clientConns.forEach((conn, peerId) => {
-        if (peerId !== excludePeerId && conn.open) {
-          try { conn.send(packet); } catch (e) {}
-        }
-      });
-    }
-
-    function sendRoomPacket(packet) {
-      if (state.bc) {
-        try { state.bc.postMessage(packet); } catch (e) {}
-      }
-
-      if (state.isRoomHost) {
-        if (packet && isMatchPacket(packet.type) && packet.targetId) {
-          const conn = state.clientConns.get(packet.targetId);
-          if (conn && conn.open) {
-            try { conn.send(packet); } catch (e) {}
-          }
-        } else {
-          broadcastFromHost(packet);
-        }
-      } else if (state.hostConn && state.hostConn.open) {
-        try { state.hostConn.send(packet); } catch (e) {}
-      }
-    }
-
-    function handleNetworkPacket(packet, source) {
-      if (!packet || !packet.type) return;
-
-      switch (packet.type) {
-        case "REQUEST_SYNC":
-          if (state.isRoomHost && state.clientConns.has(source)) {
-            state.clientConns.get(source).send({
-              type: "FULL_SYNC",
-              settings: state.settings,
-              players: Array.from(state.players.values())
-            });
-          }
-          break;
-
-        case "FULL_SYNC":
-          if (packet.settings) {
-            state.settings = { ...state.settings, ...packet.settings };
-            updateSettingsUI();
-          }
-          if (Array.isArray(packet.players)) {
-            packet.players.forEach((p) => {
-              if (p.id !== state.myId) state.players.set(p.id, p);
-            });
-            renderPlayersList();
-          }
-          break;
-
-        case "SETTINGS_UPDATE":
-          state.settings = { ...state.settings, ...packet.settings };
-          try { localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(state.settings)); } catch (e) {}
-          syncBotsRoster();
-          updateSettingsUI();
-          showToast(`Configuração atualizada: partidas de ${formatTime(state.settings.durationSec)}`, "info");
-          break;
-
-        case "PLAYER_PRESENCE":
-          if (packet.player && packet.player.id !== state.myId) {
-            state.players.set(packet.player.id, {
-              ...packet.player,
-              lastSeen: Date.now()
-            });
-            renderPlayersList();
-          }
-          break;
-
-        case "PLAYER_LEAVE":
-          if (packet.playerId && packet.playerId !== state.myId) {
-            state.players.delete(packet.playerId);
-            renderPlayersList();
-          }
-          break;
-
-        case "RESET_ROOM":
-          state.players.forEach((val, key) => {
-            if (key !== state.myId && !val.isBot) state.players.delete(key);
-          });
-          if (state.inLobby && state.myName) announcePresence();
-          renderPlayersList();
-          showToast("A sala foi reiniciada pelo organizador.", "warn");
-          break;
-
-        case "CHALLENGE_SEND":
-          if (packet.toId === state.myId && state.inLobby && !state.inMatch && !state.activeChallenge) {
-            openIncomingChallengeModal(packet);
-          }
-          break;
-
-        case "CHALLENGE_CANCEL":
-          if (state.activeChallenge && state.activeChallenge.id === packet.challengeId) {
-            closeIncomingChallengeModal();
-            showToast(`${packet.fromName} cancelou o desafio.`, "info");
-          }
-          break;
-
-        case "CHALLENGE_DECLINE":
-          if (state.activeChallenge && state.activeChallenge.id === packet.challengeId) {
-            clearInterval(state.challengeInterval);
-            document.getElementById("modalOutgoingChallenge").classList.add("hidden");
-            state.activeChallenge = null;
-            announcePresence("available");
-            showToast(`${packet.fromName} recusou o desafio.`, "warn");
-          }
-          break;
-
-        case "CHALLENGE_ACCEPT":
-          if (state.activeChallenge && state.activeChallenge.id === packet.challengeId && !state.inMatch) {
-            clearInterval(state.challengeInterval);
-            document.getElementById("modalOutgoingChallenge").classList.add("hidden");
-            state.activeChallenge = null;
-            startMatchAsChallenger(packet);
-          }
-          break;
-
-        case "MATCH_STATE":
-        case "MATCH_GOAL":
-        case "MATCH_END":
-          if (
-            state.inMatch &&
-            state.match &&
-            packet.matchId === state.match.id &&
-            packet.senderId !== state.myId &&
-            (!packet.targetId || packet.targetId === state.myId)
-          ) {
-            handleRemoteMatchPacket(packet);
-          }
-          break;
-      }
-    }
-
-    // ============================================================================
-    // ENGRENAGEM COM SENHA FORA DA SALA
-    // ============================================================================
-    function updateSettingsUI() {
-      const formatted = formatTime(state.settings.durationSec);
-      document.getElementById("loginConfigDuration").textContent = formatted;
-      document.getElementById("loginMaxPlayers").textContent = state.settings.maxPlayers;
-      document.getElementById("lobbyDurationBadge").textContent = formatted;
-      document.getElementById("lobbyCountMax").textContent = state.settings.maxPlayers;
-      document.getElementById("selectMatchDuration").value = String(state.settings.durationSec);
-      document.getElementById("inputMaxPlayers").value = String(state.settings.maxPlayers);
-
-      const botBtn = document.getElementById("btnToggleBots");
-      if (state.settings.botsEnabled) {
-        botBtn.textContent = "ATIVADO (26)";
-        botBtn.className = "px-3.5 py-2 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 text-xs font-extrabold transition";
-      } else {
-        botBtn.textContent = "ATIVAR";
-        botBtn.className = "px-3.5 py-2 rounded-xl bg-zinc-800 text-slate-300 border border-zinc-700 text-xs font-extrabold transition";
-      }
-
-      updateOnlineCounters();
-    }
-
-    document.getElementById("btnOpenAdminAuth").addEventListener("click", () => {
-      document.getElementById("formAdminLogin").classList.remove("hidden");
-      document.getElementById("adminControlsBox").classList.add("hidden");
-      document.getElementById("inputAdminPass").value = "";
-      document.getElementById("modalAdminPanel").classList.remove("hidden");
-    });
-
-    document.getElementById("btnCloseAdminModal").addEventListener("click", () => {
-      document.getElementById("modalAdminPanel").classList.add("hidden");
-    });
-
-    document.getElementById("formAdminLogin").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const typed = document.getElementById("inputAdminPass").value.trim();
-      if (typed === state.settings.adminPass) {
-        document.getElementById("formAdminLogin").classList.add("hidden");
-        document.getElementById("adminControlsBox").classList.remove("hidden");
-        updateSettingsUI();
-        showToast("Configurações desbloqueadas!", "success");
-      } else {
-        showToast("Senha incorreta!", "error");
-      }
-    });
-
-    document.getElementById("btnToggleBots").addEventListener("click", () => {
-      state.settings.botsEnabled = !state.settings.botsEnabled;
-      syncBotsRoster();
-      updateSettingsUI();
-      renderPlayersList();
-    });
-
-    document.getElementById("btnSaveAdminSettings").addEventListener("click", () => {
-      const durationSec = Number(document.getElementById("selectMatchDuration").value) || 120;
-      const maxPlayers = Math.max(26, Number(document.getElementById("inputMaxPlayers").value) || 30);
-      const newPass = document.getElementById("inputNewAdminPass").value.trim();
-
-      state.settings.durationSec = durationSec;
-      state.settings.maxPlayers = maxPlayers;
-      if (newPass.length >= 3) {
-        state.settings.adminPass = newPass;
-      }
-
-      try { localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(state.settings)); } catch (e) {}
-
-      syncBotsRoster();
-      updateSettingsUI();
-      renderPlayersList();
-
-      sendRoomPacket({
-        type: "SETTINGS_UPDATE",
-        settings: state.settings
-      });
-
-      document.getElementById("inputNewAdminPass").value = "";
-      document.getElementById("modalAdminPanel").classList.add("hidden");
-      showToast(`Configurações salvas! Partida de ${formatTime(durationSec)}.`, "success");
-    });
-
-    document.getElementById("btnResetRoom").addEventListener("click", () => {
-      const now = Date.now();
-      state.players.forEach((p, id) => {
-        if (id !== state.myId && !p.isBot && now - p.lastSeen > 18000) {
-          state.players.delete(id);
-        }
-      });
-      sendRoomPacket({ type: "RESET_ROOM" });
-      renderPlayersList();
-      showToast("Jogadores inativos removidos da sala!", "success");
-    });
-
-    function syncBotsRoster() {
-      Array.from(state.players.keys()).forEach((k) => {
-        if (k.startsWith("bot_festa_")) state.players.delete(k);
-      });
-
-      if (!state.settings.botsEnabled) return;
-
-      const nomesFesta = [
-        "Rafael 10", "Camila Gol", "Thiago WL", "Mariana", "Pedro Craque",
-        "Lucas Silva", "Juliana", "Matheus", "Beatriz", "Gabriel",
-        "Larissa", "Bruno 9", "Amanda", "Felipe", "Letícia",
-        "Rodrigo", "Fernanda", "Gustavo", "Isabela", "Diego",
-        "Carolina", "Vinícius", "Natália", "Eduardo", "Patrícia", "Henrique"
+    (function () {
+      "use strict";
+
+      // Tópicos exclusivos da sala única da festa para descoberta instantânea
+      // em redes iguais ou distintas (Wi-Fi + 4G/5G)
+      const ROOM_NAMESPACE = "wl-gol-a-gol-festa-2026-v1";
+      const TOPIC_PRESENCE = `${ROOM_NAMESPACE}/presence`;
+      const TOPIC_SIGNAL = `${ROOM_NAMESPACE}/signal`;
+      const TOPIC_SETTINGS = `${ROOM_NAMESPACE}/settings`;
+      const TOPIC_MATCH_PREFIX = `${ROOM_NAMESPACE}/match/`;
+
+      const BROKERS = [
+        "wss://broker.emqx.io:8084/mqtt",
+        "wss://broker.hivemq.com:8884/mqtt"
       ];
 
-      nomesFesta.forEach((nome, idx) => {
-        const id = `bot_festa_${idx + 1}`;
-        state.players.set(id, {
-          id,
-          name: nome,
-          status: idx % 5 === 3 ? "playing" : "available",
-          isBot: true,
-          lastSeen: Date.now() + 99999999
-        });
-      });
-    }
+      const STORAGE_SETTINGS_KEY = "wl_gol_a_gol_settings_v1";
 
-    // ============================================================================
-    // SALA ÚNICA E PRESENÇA DE PARTICIPANTES
-    // ============================================================================
-    document.getElementById("formEnterArena").addEventListener("submit", (e) => {
-      e.preventDefault();
-      SoundFX.init();
-      const name = document.getElementById("inputPlayerName").value.trim();
-      if (!name) return;
+      // Dimensões lógicas do campo horizontal de Gol a Gol
+      const WORLD_W = 1200;
+      const WORLD_H = 720;
+      const WALL_PAD = 28;
+      const GOAL_HEIGHT = 210;
+      const GOAL_DEPTH = 42;
+      const PLAYER_RADIUS = 38;
+      const BALL_RADIUS = 22;
 
-      const currentCount = getActivePlayers().length;
-      if (currentCount >= state.settings.maxPlayers) {
-        showToast(`Sala lotada (${state.settings.maxPlayers}/${state.settings.maxPlayers})!`, "warn");
-        return;
+      const state = {
+        myId: "plr_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36),
+        myName: "",
+        screen: "home", // "home" | "room" | "match"
+        soundOn: true,
+
+        // Configurações sincronizadas (padrão: 2 minutos, limite 30, senha wl2026)
+        settings: {
+          durationMinutes: 2,
+          maxPlayers: 30,
+          password: "wl2026",
+          testPlayersEnabled: false
+        },
+
+        // Rede MQTT + BroadcastChannel
+        mqttClient: null,
+        brokerIndex: 0,
+        mqttConnected: false,
+        bc: null,
+
+        // Jogadores da sala única: id -> { id, name, status, lastSeen, isTest }
+        players: new Map(),
+
+        // Desafio ativo
+        challenge: null, // { id, role: "challenger" | "challenged", peerId, peerName, timerId, secondsLeft }
+
+        // Partida ativa
+        match: null,
+
+        // Timers
+        heartbeatTimer: null,
+        pruneTimer: null,
+        matchTickTimer: null,
+        connWatchdogTimer: null,
+        lastRemoteMatchPacketAt: 0,
+        lastDisconnectNoticeAt: 0
+      };
+
+      // Carrega configurações salvas localmente como base inicial
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_SETTINGS_KEY) || "null");
+        if (saved && typeof saved === "object") {
+          state.settings = {
+            durationMinutes: Number(saved.durationMinutes) > 0 ? Number(saved.durationMinutes) : 2,
+            maxPlayers: Math.max(26, Number(saved.maxPlayers) || 30),
+            password: typeof saved.password === "string" && saved.password.trim() ? saved.password.trim() : "wl2026",
+            testPlayersEnabled: Boolean(saved.testPlayersEnabled)
+          };
+        }
+      } catch (_) {}
+
+      // =====================================================================
+      // BLOQUEIO DE SELEÇÃO E CLIQUE DUPLO
+      // =====================================================================
+      function clearTextSelection() {
+        try {
+          const sel = window.getSelection ? window.getSelection() : null;
+          if (sel && sel.removeAllRanges) sel.removeAllRanges();
+        } catch (_) {}
       }
 
-      state.myName = name;
-      state.inLobby = true;
-      state.inMatch = false;
+      document.addEventListener("dblclick", (e) => {
+        const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : "";
+        if (tag !== "input" && tag !== "textarea" && tag !== "select") {
+          e.preventDefault();
+          clearTextSelection();
+        }
+      }, { passive: false });
 
-      document.getElementById("lobbyMyName").textContent = name;
-      switchScreen("screenLobby");
+      document.addEventListener("selectstart", (e) => {
+        const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : "";
+        if (tag !== "input" && tag !== "textarea" && tag !== "select") {
+          e.preventDefault();
+        }
+      }, { passive: false });
 
-      syncBotsRoster();
-      announcePresence("available");
-      startHeartbeat();
-      renderPlayersList();
-    });
-
-    function announcePresence(status = null) {
-      if (!state.inLobby && !state.inMatch) return;
-      const st = status || (state.inMatch ? "playing" : state.activeChallenge ? "busy" : "available");
-      const me = {
-        id: state.myId,
-        name: state.myName,
-        status: st,
-        lastSeen: Date.now()
+      // =====================================================================
+      // EFEITOS SONOROS VIA WEB AUDIO API (SEM ARQUIVOS EXTERNOS)
+      // =====================================================================
+      const AudioEngine = {
+        ctx: null,
+        ensureCtx() {
+          if (!state.soundOn) return null;
+          if (!this.ctx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) this.ctx = new Ctx();
+          }
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        },
+        playTone(freq, type, duration, gainVal = 0.2, slideTo = null, delay = 0) {
+          const ctx = this.ensureCtx();
+          if (!ctx) return;
+          try {
+            const start = ctx.currentTime + delay;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, start);
+            if (slideTo) {
+              osc.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), start + duration);
+            }
+            gain.gain.setValueAtTime(0.001, start);
+            gain.gain.linearRampToValueAtTime(gainVal, start + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + duration + 0.02);
+          } catch (_) {}
+        },
+        playKick(intensity = 0.8) {
+          const k = Math.max(0.3, Math.min(1.4, intensity));
+          this.playTone(155 * k, "triangle", 0.11, Math.min(0.38, 0.22 * k), 52, 0);
+          this.playTone(320 * k, "sine", 0.06, Math.min(0.22, 0.12 * k), 110, 0);
+        },
+        playPost() {
+          this.playTone(420, "square", 0.08, 0.14, 180, 0);
+        },
+        playCountdown(isGo = false) {
+          if (isGo) {
+            this.playTone(660, "triangle", 0.12, 0.26, 880, 0);
+            this.playTone(990, "triangle", 0.25, 0.3, 1320, 0.1);
+          } else {
+            this.playTone(520, "sine", 0.13, 0.22, 580, 0);
+          }
+        },
+        playWhistle() {
+          this.playTone(2780, "sine", 0.14, 0.22, 2960, 0);
+          this.playTone(2860, "sine", 0.34, 0.24, 2320, 0.15);
+        },
+        playChallengeAlert() {
+          this.playTone(587.33, "triangle", 0.13, 0.25, null, 0);
+          this.playTone(783.99, "triangle", 0.13, 0.25, null, 0.12);
+          this.playTone(987.77, "triangle", 0.26, 0.28, null, 0.24);
+        },
+        playGoalCheer() {
+          // Fanfarra vibrante de gol + apito comemorativo + vibração
+          this.playTone(120, "sine", 0.32, 0.36, 42, 0);
+          const fanfare = [
+            { f: 523.25, d: 0.13, t: 0.05 },
+            { f: 659.25, d: 0.13, t: 0.17 },
+            { f: 783.99, d: 0.16, t: 0.29 },
+            { f: 1046.5, d: 0.42, t: 0.44 },
+            { f: 783.99, d: 0.12, t: 0.68 },
+            { f: 1046.5, d: 0.55, t: 0.80 }
+          ];
+          fanfare.forEach((n) => {
+            this.playTone(n.f, "sawtooth", n.d, 0.16, null, n.t);
+            this.playTone(n.f * 1.5, "triangle", n.d * 0.9, 0.11, null, n.t + 0.02);
+          });
+          this.playTone(2840, "sine", 0.35, 0.2, 3020, 0.32);
+          if (navigator.vibrate) {
+            try { navigator.vibrate([110, 50, 110, 50, 240]); } catch (_) {}
+          }
+        }
       };
-      state.players.set(state.myId, me);
-      updateOnlineCounters();
 
-      sendRoomPacket({
-        type: "PLAYER_PRESENCE",
-        player: me
+      // =====================================================================
+      // UTILITÁRIOS DE INTERFACE
+      // =====================================================================
+      function showToast(message, tone = "info") {
+        const stack = document.getElementById("toastStack");
+        const el = document.createElement("div");
+        const palette = {
+          info: "bg-[#13151b]/95 border-orange-500/50 text-white",
+          success: "bg-emerald-950/95 border-emerald-500/60 text-emerald-100",
+          warn: "bg-amber-950/95 border-amber-500/60 text-amber-100",
+          error: "bg-rose-950/95 border-rose-500/60 text-rose-100"
+        };
+        el.className = `px-4 py-3 rounded-2xl border shadow-2xl text-xs sm:text-sm font-semibold text-center transition-all duration-300 ${palette[tone] || palette.info}`;
+        el.textContent = message;
+        stack.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = "0";
+          el.style.transform = "translateY(-8px)";
+          setTimeout(() => el.remove(), 280);
+        }, 3200);
+      }
+
+      function escapeHtml(text) {
+        const div = document.createElement("div");
+        div.textContent = String(text || "");
+        return div.innerHTML;
+      }
+
+      function formatClock(totalSeconds) {
+        const clamped = Math.max(0, Math.ceil(totalSeconds));
+        const mins = String(Math.floor(clamped / 60)).padStart(2, "0");
+        const secs = String(clamped % 60).padStart(2, "0");
+        return `${mins}:${secs}`;
+      }
+
+      function formatMinutesBadge(mins) {
+        const val = Number(mins) || 2;
+        return val === 1 ? "1 min" : `${val} min`;
+      }
+
+      function setScreen(target) {
+        state.screen = target;
+        document.getElementById("screenHome").classList.toggle("hidden", target !== "home");
+        document.getElementById("screenRoom").classList.toggle("hidden", target !== "room");
+        document.getElementById("screenMatch").classList.toggle("hidden", target !== "match");
+        clearTextSelection();
+        if (target === "match") {
+          resizePitchCanvas();
+        }
+      }
+
+      function updateConnectionStatusUI(text, statusColor = "emerald") {
+        const dot = document.getElementById("homeNetDot");
+        const label = document.getElementById("homeNetText");
+        const badge = document.getElementById("roomBrokerBadge");
+        const colorMap = {
+          emerald: "w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]",
+          amber: "w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse",
+          rose: "w-2.5 h-2.5 rounded-full bg-rose-400"
+        };
+        dot.className = colorMap[statusColor] || colorMap.emerald;
+        label.textContent = text;
+        if (badge) {
+          if (statusColor === "emerald") {
+            badge.textContent = "ONLINE • WI-FI & 4G/5G";
+            badge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30";
+          } else {
+            badge.textContent = "RECONECTANDO";
+            badge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/30";
+          }
+        }
+      }
+
+      // =====================================================================
+      // COMUNICAÇÃO EM TEMPO REAL (MQTT VIA WSS + BROADCAST CHANNEL)
+      // =====================================================================
+      function initNetwork() {
+        if ("BroadcastChannel" in window) {
+          state.bc = new BroadcastChannel(ROOM_NAMESPACE);
+          state.bc.onmessage = (ev) => {
+            if (ev && ev.data) {
+              handleIncomingMessage(ev.data.topic, ev.data.payload);
+            }
+          };
+        }
+
+        syncTestPlayers();
+        refreshSettingsLabels();
+        connectMqttBroker(0);
+
+        state.heartbeatTimer = setInterval(() => {
+          if (state.myName && (state.screen === "room" || state.screen === "match")) {
+            publishMyPresence();
+          }
+        }, 2500);
+
+        // Tolerância ampla para evitar avisos falsos de oscilação de sinal
+        state.pruneTimer = setInterval(() => {
+          const now = Date.now();
+          let changed = false;
+          state.players.forEach((p, id) => {
+            if (id !== state.myId && !p.isTest && now - p.lastSeen > 18000) {
+              state.players.delete(id);
+              changed = true;
+            }
+          });
+          if (changed) {
+            renderRoomPlayers();
+            updateCountsUI();
+          }
+        }, 4000);
+
+        state.connWatchdogTimer = setInterval(() => {
+          if (state.screen !== "match" || !state.match || state.match.ended) return;
+          if (state.match.isTestOpponent) return;
+          const now = Date.now();
+          const silentMs = now - state.lastRemoteMatchPacketAt;
+          if (silentMs > 12500 && now - state.lastDisconnectNoticeAt > 12000) {
+            state.lastDisconnectNoticeAt = now;
+            showToast("Sem resposta do oponente há mais de 12s. Aguardando conexão...", "warn");
+          }
+        }, 3000);
+      }
+
+      function connectMqttBroker(idx) {
+        if (typeof mqtt === "undefined") {
+          updateConnectionStatusUI("Modo local entre abas ativo", "amber");
+          return;
+        }
+
+        state.brokerIndex = idx % BROKERS.length;
+        const url = BROKERS[state.brokerIndex];
+        updateConnectionStatusUI(`Conectando à sala (${idx === 0 ? "Servidor 1" : "Servidor 2"})...`, "amber");
+
+        try {
+          if (state.mqttClient) {
+            try { state.mqttClient.end(true); } catch (_) {}
+          }
+
+          const client = mqtt.connect(url, {
+            clientId: `${ROOM_NAMESPACE}_${state.myId}_${Math.random().toString(16).slice(2, 6)}`,
+            clean: true,
+            reconnectPeriod: 3500,
+            connectTimeout: 8000,
+            keepalive: 25
+          });
+
+          state.mqttClient = client;
+
+          client.on("connect", () => {
+            state.mqttConnected = true;
+            updateConnectionStatusUI("Sala da festa conectada (Wi-Fi e 4G/5G)", "emerald");
+            client.subscribe([
+              TOPIC_PRESENCE,
+              TOPIC_SIGNAL,
+              TOPIC_SETTINGS,
+              `${TOPIC_MATCH_PREFIX}+`
+            ], { qos: 0 });
+
+            if (state.myName && (state.screen === "room" || state.screen === "match")) {
+              publishMyPresence();
+            }
+            if (state.screen === "match" && state.match && !state.match.ended) {
+              subscribeMatchTopic(state.match.id);
+            }
+          });
+
+          client.on("reconnect", () => {
+            state.mqttConnected = false;
+            updateConnectionStatusUI("Reconectando à sala da festa...", "amber");
+          });
+
+          client.on("close", () => {
+            const wasConnected = state.mqttConnected;
+            state.mqttConnected = false;
+            updateConnectionStatusUI("Conexão interrompida. Tentando reconectar...", "amber");
+            if (wasConnected && Date.now() - state.lastDisconnectNoticeAt > 12000) {
+              state.lastDisconnectNoticeAt = Date.now();
+              showToast("Conexão com a rede caiu. Reconectando automaticamente...", "warn");
+            }
+          });
+
+          client.on("error", () => {
+            // Se o primeiro broker falhar na conexão inicial, tenta o próximo automaticamente
+            if (!state.mqttConnected && idx + 1 < BROKERS.length) {
+              setTimeout(() => connectMqttBroker(idx + 1), 1200);
+            }
+          });
+
+          client.on("message", (topic, rawPayload) => {
+            try {
+              const payload = JSON.parse(rawPayload.toString());
+              handleIncomingMessage(topic, payload);
+            } catch (_) {}
+          });
+        } catch (_) {
+          updateConnectionStatusUI("Modo local ativo", "amber");
+        }
+      }
+
+      function subscribeMatchTopic(matchId) {
+        if (state.mqttClient && state.mqttConnected) {
+          try {
+            state.mqttClient.subscribe(`${TOPIC_MATCH_PREFIX}${matchId}`, { qos: 0 });
+          } catch (_) {}
+        }
+      }
+
+      function publishMessage(topic, payload, retain = false) {
+        if (state.bc) {
+          try { state.bc.postMessage({ topic, payload }); } catch (_) {}
+        }
+        if (state.mqttClient && state.mqttConnected) {
+          try {
+            state.mqttClient.publish(topic, JSON.stringify(payload), { qos: 0, retain: Boolean(retain) });
+          } catch (_) {}
+        }
+      }
+
+      function publishMyPresence(forcedStatus = null) {
+        if (!state.myName) return;
+        let status = forcedStatus;
+        if (!status) {
+          if (state.screen === "match" && state.match && !state.match.ended) {
+            status = "playing";
+          } else if (state.challenge) {
+            status = "challenging";
+          } else {
+            status = "available";
+          }
+        }
+
+        const record = {
+          id: state.myId,
+          name: state.myName,
+          status,
+          lastSeen: Date.now(),
+          isTest: false
+        };
+
+        state.players.set(state.myId, record);
+        updateCountsUI();
+
+        publishMessage(TOPIC_PRESENCE, {
+          kind: "HEARTBEAT",
+          player: record
+        });
+      }
+
+      function publishMyLeave() {
+        state.players.delete(state.myId);
+        updateCountsUI();
+        publishMessage(TOPIC_PRESENCE, {
+          kind: "LEAVE",
+          playerId: state.myId
+        });
+      }
+
+      function handleIncomingMessage(topic, msg) {
+        if (!msg || typeof msg !== "object") return;
+
+        if (topic === TOPIC_SETTINGS && msg.kind === "SETTINGS_SYNC" && msg.settings) {
+          applyRemoteSettings(msg.settings);
+          return;
+        }
+
+        if (topic === TOPIC_PRESENCE) {
+          if (msg.kind === "HEARTBEAT" && msg.player && msg.player.id) {
+            if (msg.player.id !== state.myId) {
+              state.players.set(msg.player.id, {
+                id: msg.player.id,
+                name: msg.player.name || "Jogador",
+                status: msg.player.status || "available",
+                lastSeen: Date.now(),
+                isTest: false
+              });
+              renderRoomPlayers();
+              updateCountsUI();
+            }
+          } else if (msg.kind === "LEAVE" && msg.playerId && msg.playerId !== state.myId) {
+            state.players.delete(msg.playerId);
+            renderRoomPlayers();
+            updateCountsUI();
+          } else if (msg.kind === "CLEAN_INACTIVE") {
+            const now = Date.now();
+            state.players.forEach((p, id) => {
+              if (id !== state.myId && !p.isTest && now - p.lastSeen > 12000) {
+                state.players.delete(id);
+              }
+            });
+            renderRoomPlayers();
+            updateCountsUI();
+          }
+          return;
+        }
+
+        if (topic === TOPIC_SIGNAL) {
+          handleChallengeSignal(msg);
+          return;
+        }
+
+        if (topic.startsWith(TOPIC_MATCH_PREFIX)) {
+          handleMatchPacket(msg);
+        }
+      }
+
+      // =====================================================================
+      // CONFIGURAÇÕES COM SENHA (FORA DA SALA + SINCRONIZAÇÃO EM TEMPO REAL)
+      // =====================================================================
+      function applyRemoteSettings(remote) {
+        state.settings = {
+          durationMinutes: Number(remote.durationMinutes) > 0 ? Number(remote.durationMinutes) : 2,
+          maxPlayers: Math.max(26, Number(remote.maxPlayers) || 30),
+          password: typeof remote.password === "string" && remote.password.trim()
+            ? remote.password.trim()
+            : state.settings.password,
+          testPlayersEnabled: Boolean(remote.testPlayersEnabled)
+        };
+        try {
+          localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(state.settings));
+        } catch (_) {}
+        syncTestPlayers();
+        refreshSettingsLabels();
+        renderRoomPlayers();
+      }
+
+      function syncTestPlayers() {
+        Array.from(state.players.keys()).forEach((key) => {
+          if (key.startsWith("test_plr_")) {
+            state.players.delete(key);
+          }
+        });
+
+        if (state.settings.testPlayersEnabled) {
+          const sampleNames = [
+            "Lucas WL", "Camila Gol", "Rafael 10", "Mariana", "Pedro Craque",
+            "Ana Julia", "Thiago", "Beatriz", "Gabriel", "Larissa",
+            "Bruno 9", "Amanda", "Felipe", "Letícia", "Rodrigo",
+            "Fernanda", "Gustavo", "Isabela", "Diego", "Carolina",
+            "Vinícius", "Natália", "Eduardo", "Patrícia", "Henrique", "Sofia"
+          ];
+          sampleNames.forEach((nm, idx) => {
+            const id = `test_plr_${idx + 1}`;
+            state.players.set(id, {
+              id,
+              name: nm,
+              status: idx % 6 === 4 ? "playing" : "available",
+              lastSeen: Date.now() + 86400000,
+              isTest: true
+            });
+          });
+        }
+        updateCountsUI();
+      }
+
+      function refreshSettingsLabels() {
+        const minLabel = formatMinutesBadge(state.settings.durationMinutes);
+        document.getElementById("homeDurationLabel").textContent = minLabel;
+        document.getElementById("homeMaxPlayersLabel").textContent = state.settings.maxPlayers;
+        document.getElementById("roomDurationBadge").textContent = minLabel;
+        document.getElementById("roomMaxCount").textContent = state.settings.maxPlayers;
+        document.getElementById("settingsDurationMinInput").value = String(state.settings.durationMinutes);
+        document.getElementById("settingsMaxPlayersInput").value = String(state.settings.maxPlayers);
+
+        const btnTest = document.getElementById("btnToggleTestPlayers");
+        if (state.settings.testPlayersEnabled) {
+          btnTest.textContent = "Ativado (26)";
+          btnTest.className = "px-3.5 py-2 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-extrabold transition cursor-pointer";
+        } else {
+          btnTest.textContent = "Ativar";
+          btnTest.className = "px-3.5 py-2 rounded-xl bg-zinc-800 text-slate-200 border border-zinc-700 text-xs font-extrabold transition cursor-pointer";
+        }
+      }
+
+      function getActiveRoomPlayers() {
+        const now = Date.now();
+        return Array.from(state.players.values())
+          .filter((p) => p.isTest || p.id === state.myId || now - p.lastSeen < 18000)
+          .sort((a, b) => {
+            if (a.id === state.myId) return -1;
+            if (b.id === state.myId) return 1;
+            if (a.status === "available" && b.status !== "available") return -1;
+            if (a.status !== "available" && b.status === "available") return 1;
+            return a.name.localeCompare(b.name, "pt-BR");
+          });
+      }
+
+      function updateCountsUI() {
+        const total = getActiveRoomPlayers().length;
+        document.getElementById("homeOnlineCount").textContent = total;
+        document.getElementById("roomOnlineCount").textContent = total;
+      }
+
+      // Eventos do modal de engrenagem
+      document.getElementById("btnGearConfig").addEventListener("click", () => {
+        document.getElementById("formSettingsAuth").classList.remove("hidden");
+        document.getElementById("settingsControlsBody").classList.add("hidden");
+        document.getElementById("settingsPasswordInput").value = "";
+        document.getElementById("settingsNewPasswordInput").value = "";
+        document.getElementById("modalSettings").classList.remove("hidden");
       });
-    }
 
-    function broadcastRosterUpdate() {
-      sendRoomPacket({
-        type: "FULL_SYNC",
-        settings: state.settings,
-        players: Array.from(state.players.values())
+      document.getElementById("btnCloseSettings").addEventListener("click", () => {
+        document.getElementById("modalSettings").classList.add("hidden");
       });
-    }
 
-    function startHeartbeat() {
-      clearInterval(state.heartbeatTimer);
-      state.heartbeatTimer = setInterval(() => {
-        if (!state.inLobby && !state.inMatch) return;
-        announcePresence();
-        pruneInactivePlayers();
-      }, 4500);
-    }
-
-    function pruneInactivePlayers() {
-      const now = Date.now();
-      let changed = false;
-      state.players.forEach((p, id) => {
-        if (id !== state.myId && !p.isBot && now - p.lastSeen > 18000) {
-          state.players.delete(id);
-          changed = true;
+      document.getElementById("formSettingsAuth").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const pass = document.getElementById("settingsPasswordInput").value.trim();
+        if (pass === state.settings.password) {
+          document.getElementById("formSettingsAuth").classList.add("hidden");
+          document.getElementById("settingsControlsBody").classList.remove("hidden");
+          refreshSettingsLabels();
+          showToast("Configurações liberadas!", "success");
+        } else {
+          showToast("Senha incorreta!", "error");
         }
       });
-      if (changed) renderPlayersList();
-    }
 
-    function getActivePlayers() {
-      const now = Date.now();
-      return Array.from(state.players.values())
-        .filter((p) => p.isBot || p.id === state.myId || now - p.lastSeen < 18000)
-        .sort((a, b) => {
-          if (a.id === state.myId) return -1;
-          if (b.id === state.myId) return 1;
-          if (a.status === "available" && b.status !== "available") return -1;
-          if (a.status !== "available" && b.status === "available") return 1;
-          return a.name.localeCompare(b.name);
+      document.querySelectorAll(".preset-min-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const val = Number(btn.getAttribute("data-preset-min")) || 2;
+          document.getElementById("settingsDurationMinInput").value = String(val);
         });
-    }
+      });
 
-    function updateOnlineCounters() {
-      const count = getActivePlayers().length;
-      document.getElementById("loginOnlineCount").textContent = count;
-      document.getElementById("lobbyCountOnline").textContent = count;
-    }
+      document.getElementById("btnToggleTestPlayers").addEventListener("click", () => {
+        state.settings.testPlayersEnabled = !state.settings.testPlayersEnabled;
+        syncTestPlayers();
+        refreshSettingsLabels();
+        renderRoomPlayers();
+      });
 
-    document.getElementById("inputSearchPlayer").addEventListener("input", renderPlayersList);
+      document.getElementById("btnSaveSettings").addEventListener("click", () => {
+        const durMin = Math.max(0.5, Math.min(30, Number(document.getElementById("settingsDurationMinInput").value) || 2));
+        const maxPlr = Math.max(26, Math.min(150, Number(document.getElementById("settingsMaxPlayersInput").value) || 30));
+        const newPass = document.getElementById("settingsNewPasswordInput").value.trim();
 
-    function renderPlayersList() {
-      const grid = document.getElementById("playersGrid");
-      const query = document.getElementById("inputSearchPlayer").value.trim().toLowerCase();
-      const list = getActivePlayers().filter((p) => p.name.toLowerCase().includes(query));
+        state.settings.durationMinutes = durMin;
+        state.settings.maxPlayers = maxPlr;
+        if (newPass.length >= 3) {
+          state.settings.password = newPass;
+        }
 
-      updateOnlineCounters();
+        try {
+          localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(state.settings));
+        } catch (_) {}
 
-      if (list.length === 0) {
-        grid.innerHTML = `<div class="col-span-full wl-card rounded-2xl p-8 text-center text-slate-400">Nenhum participante encontrado.</div>`;
-        return;
+        syncTestPlayers();
+        refreshSettingsLabels();
+        renderRoomPlayers();
+
+        publishMessage(TOPIC_SETTINGS, {
+          kind: "SETTINGS_SYNC",
+          settings: state.settings,
+          updatedAt: Date.now()
+        }, true);
+
+        document.getElementById("modalSettings").classList.add("hidden");
+        showToast(`Configurações salvas! Partida: ${formatMinutesBadge(durMin)}.`, "success");
+      });
+
+      document.getElementById("btnCleanInactivePlayers").addEventListener("click", () => {
+        const now = Date.now();
+        state.players.forEach((p, id) => {
+          if (id !== state.myId && !p.isTest && now - p.lastSeen > 12000) {
+            state.players.delete(id);
+          }
+        });
+        publishMessage(TOPIC_PRESENCE, { kind: "CLEAN_INACTIVE" });
+        renderRoomPlayers();
+        updateCountsUI();
+        showToast("Jogadores inativos removidos.", "info");
+      });
+
+      // =====================================================================
+      // ENTRADA NA SALA E LISTA DE JOGADORES
+      // =====================================================================
+      document.getElementById("formJoinRoom").addEventListener("submit", (e) => {
+        e.preventDefault();
+        AudioEngine.ensureCtx();
+        const name = document.getElementById("playerNameInput").value.trim();
+        if (!name) return;
+
+        const activeCount = getActiveRoomPlayers().length;
+        if (activeCount >= state.settings.maxPlayers) {
+          showToast(`A sala atingiu o limite de ${state.settings.maxPlayers} jogadores.`, "warn");
+          return;
+        }
+
+        state.myName = name;
+        document.getElementById("roomMyName").textContent = name;
+        setScreen("room");
+        publishMyPresence("available");
+        renderRoomPlayers();
+      });
+
+      document.getElementById("btnExitRoomToHome").addEventListener("click", () => {
+        leaveRoomToHome();
+      });
+
+      function leaveRoomToHome() {
+        clearChallengeTimers();
+        state.challenge = null;
+        document.getElementById("modalChallengeIncoming").classList.add("hidden");
+        document.getElementById("modalChallengeOutgoing").classList.add("hidden");
+        publishMyLeave();
+        state.myName = "";
+        setScreen("home");
       }
 
-      grid.innerHTML = list
-        .map((p) => {
-          const isMe = p.id === state.myId;
-          const canChallenge = p.status === "available" && !isMe;
+      document.getElementById("roomFilterInput").addEventListener("input", renderRoomPlayers);
 
-          let badge = "";
-          if (isMe) {
-            badge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-500/20 text-orange-400 border border-orange-500/35">VOCÊ</span>`;
+      function renderRoomPlayers() {
+        const container = document.getElementById("roomPlayersList");
+        if (!container) return;
+
+        const filterText = document.getElementById("roomFilterInput").value.trim().toLowerCase();
+        const list = getActiveRoomPlayers().filter((p) => p.name.toLowerCase().includes(filterText));
+
+        if (list.length === 0) {
+          container.innerHTML = `<div class="col-span-full wl-panel rounded-2xl p-8 text-center text-slate-400 text-sm">Nenhum jogador encontrado na sala.</div>`;
+          return;
+        }
+
+        container.innerHTML = list.map((p) => {
+          const isSelf = p.id === state.myId;
+          const isAvailable = p.status === "available" && !isSelf && state.screen === "room" && !state.challenge;
+
+          let statusBadge = "";
+          if (isSelf) {
+            statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-500/20 text-orange-400 border border-orange-500/35">Você</span>`;
           } else if (p.status === "available") {
-            badge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/35">● Disponível</span>`;
+            statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/35">● Disponível</span>`;
           } else if (p.status === "playing") {
-            badge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-500/20 text-amber-400 border border-orange-500/35">⚽ Jogando</span>`;
+            statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-500/20 text-amber-300 border border-orange-500/35">⚽ Em jogo</span>`;
           } else {
-            badge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-zinc-800 text-slate-400 border border-zinc-700">⏳ Ocupado</span>`;
+            statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-zinc-800 text-slate-400 border border-zinc-700">⏳ Em desafio</span>`;
           }
 
           return `
             <button
               type="button"
-              data-pid="${escapeHtml(p.id)}"
-              data-pname="${escapeHtml(p.name)}"
-              data-isbot="${p.isBot ? "1" : "0"}"
-              ${canChallenge ? "" : "disabled"}
-              class="player-item-btn text-left wl-card rounded-2xl p-4 flex items-center justify-between gap-3 transition ${
-                canChallenge
-                  ? "hover:border-orange-500 hover:bg-zinc-900/95 cursor-pointer active:scale-[0.98]"
+              data-id="${escapeHtml(p.id)}"
+              data-name="${escapeHtml(p.name)}"
+              data-test="${p.isTest ? "1" : "0"}"
+              ${isAvailable ? "" : "disabled"}
+              class="challenge-card-btn wl-panel rounded-2xl p-4 flex items-center justify-between gap-3 text-left transition ${
+                isAvailable
+                  ? "hover:border-orange-500 hover:bg-zinc-900/90 cursor-pointer active:scale-[0.98]"
                   : "opacity-75 cursor-default"
               }"
             >
               <div class="flex items-center gap-3 min-w-0">
                 <div class="w-11 h-11 rounded-2xl bg-gradient-to-br ${
-                  isMe ? "from-amber-500 to-orange-700" : "from-zinc-800 to-zinc-950 border border-zinc-700"
+                  isSelf ? "from-amber-500 to-orange-700" : "from-zinc-800 to-zinc-950 border border-zinc-700"
                 } flex items-center justify-center font-display font-black text-base text-white shrink-0">
                   ${escapeHtml(p.name.charAt(0).toUpperCase())}
                 </div>
                 <div class="min-w-0">
                   <div class="font-bold text-sm sm:text-base text-white truncate">${escapeHtml(p.name)}</div>
-                  <div class="mt-1">${badge}</div>
+                  <div class="mt-1">${statusBadge}</div>
                 </div>
               </div>
-
               ${
-                canChallenge
-                  ? `<span class="px-3 py-1.5 rounded-xl bg-orange-500/15 text-orange-400 border border-orange-500/40 text-xs font-extrabold shrink-0">
-                      DESAFIAR
-                    </span>`
+                isAvailable
+                  ? `<span class="px-3 py-1.5 rounded-xl bg-orange-500/15 text-orange-400 border border-orange-500/40 text-xs font-extrabold shrink-0">Desafiar</span>`
                   : ""
               }
             </button>
           `;
-        })
-        .join("");
+        }).join("");
 
-      grid.querySelectorAll(".player-item-btn:not([disabled])").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const pid = btn.getAttribute("data-pid");
-          const pname = btn.getAttribute("data-pname");
-          const isBot = btn.getAttribute("data-isbot") === "1";
-          sendChallenge(pid, pname, isBot);
-        });
-      });
-    }
-
-    document.getElementById("btnLeaveLobby").addEventListener("click", () => {
-      exitToHomeScreen();
-    });
-
-    function exitToHomeScreen() {
-      clearInterval(state.heartbeatTimer);
-      state.inLobby = false;
-      state.inMatch = false;
-      state.players.delete(state.myId);
-      sendRoomPacket({ type: "PLAYER_LEAVE", playerId: state.myId });
-      switchScreen("screenLogin");
-      updateOnlineCounters();
-    }
-
-    window.addEventListener("beforeunload", () => {
-      sendRoomPacket({ type: "PLAYER_LEAVE", playerId: state.myId });
-    });
-
-    // ============================================================================
-    // FLUXO DE DESAFIOS (ENVIAR, RECEBER, ACEITAR, RECUSAR)
-    // ============================================================================
-    function sendChallenge(targetId, targetName, isBot = false) {
-      if (state.activeChallenge || state.inMatch) return;
-
-      const challengeId = `ch_${state.myId}_${targetId}_${Date.now()}`;
-      state.activeChallenge = {
-        id: challengeId,
-        fromId: state.myId,
-        fromName: state.myName,
-        toId: targetId,
-        toName: targetName
-      };
-
-      announcePresence("busy");
-      document.getElementById("targetPlayerNameText").textContent = targetName;
-      document.getElementById("modalOutgoingChallenge").classList.remove("hidden");
-
-      let sec = 15;
-      document.getElementById("outgoingExpireTimer").textContent = `${sec}s`;
-
-      clearInterval(state.challengeInterval);
-
-      if (isBot) {
-        setTimeout(() => {
-          if (!state.activeChallenge || state.activeChallenge.id !== challengeId) return;
-          clearInterval(state.challengeInterval);
-          document.getElementById("modalOutgoingChallenge").classList.add("hidden");
-          state.activeChallenge = null;
-
-          beginMatch({
-            id: `m_bot_${Date.now()}`,
-            role: "host",
-            hostId: state.myId,
-            hostName: state.myName,
-            guestId: targetId,
-            guestName: targetName,
-            durationSec: state.settings.durationSec,
-            startedAt: Date.now() + 5000,
-            isBotMatch: true
+        container.querySelectorAll(".challenge-card-btn:not([disabled])").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            AudioEngine.ensureCtx();
+            const targetId = btn.getAttribute("data-id");
+            const targetName = btn.getAttribute("data-name");
+            const isTest = btn.getAttribute("data-test") === "1";
+            sendChallengeToPlayer(targetId, targetName, isTest);
           });
-        }, 1200);
-        return;
-      }
-
-      state.challengeInterval = setInterval(() => {
-        sec--;
-        document.getElementById("outgoingExpireTimer").textContent = `${sec}s`;
-        if (sec <= 0) {
-          cancelOutgoingChallenge("O desafio expirou sem resposta.");
-        }
-      }, 1000);
-
-      sendRoomPacket({
-        type: "CHALLENGE_SEND",
-        challengeId,
-        fromId: state.myId,
-        fromName: state.myName,
-        toId: targetId,
-        toName: targetName,
-        durationSec: state.settings.durationSec
-      });
-    }
-
-    function cancelOutgoingChallenge(toastMsg = null) {
-      clearInterval(state.challengeInterval);
-      document.getElementById("modalOutgoingChallenge").classList.add("hidden");
-      const ch = state.activeChallenge;
-      state.activeChallenge = null;
-      if (ch) {
-        sendRoomPacket({
-          type: "CHALLENGE_CANCEL",
-          challengeId: ch.id,
-          fromName: state.myName
         });
       }
-      if (!state.inMatch) announcePresence("available");
-      if (toastMsg) showToast(toastMsg, "warn");
-    }
 
-    document.getElementById("btnCancelOutgoing").addEventListener("click", () => {
-      cancelOutgoingChallenge("Desafio cancelado.");
-    });
+      // =====================================================================
+      // FLUXO DE DESAFIOS (ENVIAR, RECEBER, ACEITAR, RECUSAR)
+      // =====================================================================
+      function clearChallengeTimers() {
+        if (state.challenge && state.challenge.timerId) {
+          clearInterval(state.challenge.timerId);
+          state.challenge.timerId = null;
+        }
+      }
 
-    function openIncomingChallengeModal(packet) {
-      state.activeChallenge = {
-        id: packet.challengeId,
-        fromId: packet.fromId,
-        fromName: packet.fromName,
-        durationSec: packet.durationSec || state.settings.durationSec
+      function sendChallengeToPlayer(targetId, targetName, isTestPlayer) {
+        if (state.challenge || state.screen !== "room") return;
+
+        const challengeId = `ch_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        state.challenge = {
+          id: challengeId,
+          role: "challenger",
+          peerId: targetId,
+          peerName: targetName,
+          isTestPlayer,
+          secondsLeft: 15,
+          timerId: null
+        };
+
+        publishMyPresence("challenging");
+        renderRoomPlayers();
+
+        document.getElementById("outgoingTargetName").textContent = targetName;
+        document.getElementById("outgoingChallengeTimer").textContent = "15s";
+        document.getElementById("modalChallengeOutgoing").classList.remove("hidden");
+
+        if (isTestPlayer) {
+          setTimeout(() => {
+            if (!state.challenge || state.challenge.id !== challengeId) return;
+            clearChallengeTimers();
+            document.getElementById("modalChallengeOutgoing").classList.add("hidden");
+            const target = state.challenge;
+            state.challenge = null;
+            startMatch({
+              matchId: `match_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              role: "p1",
+              p1Id: state.myId,
+              p1Name: state.myName,
+              p2Id: target.peerId,
+              p2Name: target.peerName,
+              durationSec: Math.round(state.settings.durationMinutes * 60),
+              startAtEpoch: Date.now() + 5100,
+              isTestOpponent: true
+            });
+          }, 900);
+          return;
+        }
+
+        state.challenge.timerId = setInterval(() => {
+          if (!state.challenge) return;
+          state.challenge.secondsLeft--;
+          document.getElementById("outgoingChallengeTimer").textContent = `${Math.max(0, state.challenge.secondsLeft)}s`;
+          if (state.challenge.secondsLeft <= 0) {
+            cancelOutgoingChallenge("O desafio expirou.");
+          }
+        }, 1000);
+
+        publishMessage(TOPIC_SIGNAL, {
+          kind: "CHALLENGE_INVITE",
+          challengeId,
+          fromId: state.myId,
+          fromName: state.myName,
+          toId: targetId,
+          toName: targetName
+        });
+      }
+
+      function cancelOutgoingChallenge(noticeText) {
+        if (!state.challenge || state.challenge.role !== "challenger") return;
+        const ch = state.challenge;
+        clearChallengeTimers();
+        state.challenge = null;
+        document.getElementById("modalChallengeOutgoing").classList.add("hidden");
+
+        publishMessage(TOPIC_SIGNAL, {
+          kind: "CHALLENGE_CANCEL",
+          challengeId: ch.id,
+          fromId: state.myId,
+          fromName: state.myName,
+          toId: ch.peerId
+        });
+
+        publishMyPresence("available");
+        renderRoomPlayers();
+        if (noticeText) showToast(noticeText, "warn");
+      }
+
+      document.getElementById("btnCancelOutgoingChallenge").addEventListener("click", () => {
+        cancelOutgoingChallenge("Desafio cancelado.");
+      });
+
+      function handleChallengeSignal(msg) {
+        if (msg.kind === "CHALLENGE_INVITE") {
+          if (msg.toId === state.myId && state.screen === "room" && !state.challenge) {
+            state.challenge = {
+              id: msg.challengeId,
+              role: "challenged",
+              peerId: msg.fromId,
+              peerName: msg.fromName,
+              secondsLeft: 15,
+              timerId: null
+            };
+            publishMyPresence("challenging");
+            renderRoomPlayers();
+            AudioEngine.playChallengeAlert();
+            if (navigator.vibrate) {
+              try { navigator.vibrate([180, 90, 180]); } catch (_) {}
+            }
+
+            document.getElementById("incomingChallengerName").textContent = msg.fromName;
+            document.getElementById("incomingChallengeTimer").textContent = "15s";
+            document.getElementById("modalChallengeIncoming").classList.remove("hidden");
+
+            state.challenge.timerId = setInterval(() => {
+              if (!state.challenge) return;
+              state.challenge.secondsLeft--;
+              document.getElementById("incomingChallengeTimer").textContent = `${Math.max(0, state.challenge.secondsLeft)}s`;
+              if (state.challenge.secondsLeft <= 0) {
+                declineIncomingChallenge(true);
+              }
+            }, 1000);
+          }
+          return;
+        }
+
+        if (msg.kind === "CHALLENGE_CANCEL") {
+          if (state.challenge && state.challenge.id === msg.challengeId && state.challenge.role === "challenged") {
+            clearChallengeTimers();
+            state.challenge = null;
+            document.getElementById("modalChallengeIncoming").classList.add("hidden");
+            publishMyPresence("available");
+            renderRoomPlayers();
+            showToast(`${msg.fromName} cancelou o desafio.`, "info");
+          }
+          return;
+        }
+
+        if (msg.kind === "CHALLENGE_DECLINE") {
+          if (state.challenge && state.challenge.id === msg.challengeId && state.challenge.role === "challenger") {
+            clearChallengeTimers();
+            state.challenge = null;
+            document.getElementById("modalChallengeOutgoing").classList.add("hidden");
+            publishMyPresence("available");
+            renderRoomPlayers();
+            showToast(`${msg.fromName} recusou o desafio.`, "warn");
+          }
+          return;
+        }
+
+        if (msg.kind === "CHALLENGE_ACCEPT") {
+          if (state.challenge && state.challenge.id === msg.challengeId && state.challenge.role === "challenger") {
+            clearChallengeTimers();
+            state.challenge = null;
+            document.getElementById("modalChallengeOutgoing").classList.add("hidden");
+            startMatch({
+              matchId: msg.matchId,
+              role: "p1",
+              p1Id: msg.p1Id,
+              p1Name: msg.p1Name,
+              p2Id: msg.p2Id,
+              p2Name: msg.p2Name,
+              durationSec: msg.durationSec,
+              startAtEpoch: msg.startAtEpoch,
+              isTestOpponent: false
+            });
+          }
+        }
+      }
+
+      function declineIncomingChallenge(silentTimeout = false) {
+        if (!state.challenge || state.challenge.role !== "challenged") return;
+        const ch = state.challenge;
+        clearChallengeTimers();
+        state.challenge = null;
+        document.getElementById("modalChallengeIncoming").classList.add("hidden");
+
+        publishMessage(TOPIC_SIGNAL, {
+          kind: "CHALLENGE_DECLINE",
+          challengeId: ch.id,
+          fromId: state.myName ? state.myName : "Jogador",
+          toId: ch.peerId
+        });
+
+        publishMyPresence("available");
+        renderRoomPlayers();
+        if (silentTimeout) showToast("Tempo esgotado. Desafio encerrado.", "info");
+      }
+
+      document.getElementById("btnDeclineChallenge").addEventListener("click", () => {
+        declineIncomingChallenge(false);
+      });
+
+      document.getElementById("btnAcceptChallenge").addEventListener("click", () => {
+        AudioEngine.ensureCtx();
+        if (!state.challenge || state.challenge.role !== "challenged") return;
+        const ch = state.challenge;
+        clearChallengeTimers();
+        state.challenge = null;
+        document.getElementById("modalChallengeIncoming").classList.add("hidden");
+
+        const matchId = `match_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        const durationSec = Math.max(30, Math.round(state.settings.durationMinutes * 60));
+        const startAtEpoch = Date.now() + 5100;
+
+        const payload = {
+          kind: "CHALLENGE_ACCEPT",
+          challengeId: ch.id,
+          matchId,
+          p1Id: ch.peerId,
+          p1Name: ch.peerName,
+          p2Id: state.myId,
+          p2Name: state.myName,
+          durationSec,
+          startAtEpoch
+        };
+
+        publishMessage(TOPIC_SIGNAL, payload);
+
+        startMatch({
+          matchId,
+          role: "p2",
+          p1Id: ch.peerId,
+          p1Name: ch.peerName,
+          p2Id: state.myId,
+          p2Name: state.myName,
+          durationSec,
+          startAtEpoch,
+          isTestOpponent: false
+        });
+      });
+
+      // =====================================================================
+      // JOGO GOL A GOL SINCRONIZADO (P1 AUTORITATIVO + P2 INTERPOLADO)
+      // =====================================================================
+      const canvas = document.getElementById("pitchCanvas");
+      const ctx = canvas.getContext("2d");
+
+      const sim = {
+        rafId: null,
+        lastFrameMs: 0,
+        lastCountdownLabel: "",
+        p1: { x: 210, y: WORLD_H / 2, vx: 0, vy: 0, prevX: 210, prevY: WORLD_H / 2 },
+        p2: { x: WORLD_W - 210, y: WORLD_H / 2, vx: 0, vy: 0, targetX: WORLD_W - 210, targetY: WORLD_H / 2 },
+        ball: { x: WORLD_W / 2, y: WORLD_H / 2, vx: 0, vy: 0, targetX: WORLD_W / 2, targetY: WORLD_H / 2 },
+        sparks: [],
+        pointerDragging: false,
+        keys: { up: false, down: false, left: false, right: false }
       };
 
-      SoundFX.challenge();
-      if (navigator.vibrate) {
-        try { navigator.vibrate([200, 100, 200]); } catch (e) {}
-      }
-      announcePresence("busy");
+      function startMatch(cfg) {
+        state.match = {
+          id: cfg.matchId,
+          role: cfg.role, // "p1" (quem desafiou, controla física) ou "p2" (desafiado)
+          p1Id: cfg.p1Id,
+          p1Name: cfg.p1Name,
+          p2Id: cfg.p2Id,
+          p2Name: cfg.p2Name,
+          durationSec: cfg.durationSec,
+          startAtEpoch: cfg.startAtEpoch,
+          isTestOpponent: Boolean(cfg.isTestOpponent),
+          p1Score: 0,
+          p2Score: 0,
+          kickoffDone: false,
+          ended: false,
+          goalCooldownUntil: 0
+        };
 
-      document.getElementById("challengerNameText").textContent = packet.fromName;
-      document.getElementById("modalIncomingChallenge").classList.remove("hidden");
+        state.lastRemoteMatchPacketAt = Date.now();
+        state.lastDisconnectNoticeAt = 0;
 
-      let sec = 15;
-      document.getElementById("challengeExpireTimer").textContent = `${sec}s`;
+        sim.p1 = { x: 210, y: WORLD_H / 2, vx: 0, vy: 0, prevX: 210, prevY: WORLD_H / 2 };
+        sim.p2 = { x: WORLD_W - 210, y: WORLD_H / 2, vx: 0, vy: 0, targetX: WORLD_W - 210, targetY: WORLD_H / 2 };
+        sim.ball = { x: WORLD_W / 2, y: WORLD_H / 2, vx: 0, vy: 0, targetX: WORLD_W / 2, targetY: WORLD_H / 2 };
+        sim.sparks = [];
+        sim.lastCountdownLabel = "";
 
-      clearInterval(state.challengeInterval);
-      state.challengeInterval = setInterval(() => {
-        sec--;
-        document.getElementById("challengeExpireTimer").textContent = `${sec}s`;
-        if (sec <= 0) declineIncomingChallenge();
-      }, 1000);
+        document.getElementById("hudP1Name").textContent = cfg.p1Name;
+        document.getElementById("hudP2Name").textContent = cfg.p2Name;
+        document.getElementById("hudP1Score").textContent = "0";
+        document.getElementById("hudP2Score").textContent = "0";
+        document.getElementById("hudClock").textContent = formatClock(cfg.durationSec);
+        document.getElementById("goalBannerBox").classList.add("hidden");
+        document.getElementById("countdownBox").classList.remove("hidden");
 
-      document.getElementById("btnAcceptChallenge").onclick = () => acceptIncomingChallenge();
-      document.getElementById("btnDeclineChallenge").onclick = () => declineIncomingChallenge();
-    }
+        setScreen("match");
+        publishMyPresence("playing");
+        subscribeMatchTopic(cfg.matchId);
 
-    function closeIncomingChallengeModal() {
-      clearInterval(state.challengeInterval);
-      document.getElementById("modalIncomingChallenge").classList.add("hidden");
-      state.activeChallenge = null;
-      if (!state.inMatch) announcePresence("available");
-    }
+        if (state.matchTickTimer) clearInterval(state.matchTickTimer);
+        state.matchTickTimer = setInterval(() => {
+          sendMatchSyncPacket();
+        }, 50);
 
-    function declineIncomingChallenge() {
-      const ch = state.activeChallenge;
-      closeIncomingChallengeModal();
-      if (ch) {
-        sendRoomPacket({
-          type: "CHALLENGE_DECLINE",
-          challengeId: ch.id,
-          fromName: state.myName
-        });
-      }
-    }
-
-    function acceptIncomingChallenge() {
-      const ch = state.activeChallenge;
-      if (!ch) return;
-      clearInterval(state.challengeInterval);
-      document.getElementById("modalIncomingChallenge").classList.add("hidden");
-      state.activeChallenge = null;
-
-      const matchId = `match_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-      const startedAt = Date.now() + 5100;
-
-      sendRoomPacket({
-        type: "CHALLENGE_ACCEPT",
-        challengeId: ch.id,
-        matchId,
-        startedAt,
-        guestId: state.myId,
-        guestName: state.myName,
-        hostId: ch.fromId,
-        hostName: ch.fromName,
-        durationSec: ch.durationSec || state.settings.durationSec
-      });
-
-      beginMatch({
-        id: matchId,
-        role: "guest",
-        hostId: ch.fromId,
-        hostName: ch.fromName,
-        guestId: state.myId,
-        guestName: state.myName,
-        durationSec: ch.durationSec || state.settings.durationSec,
-        startedAt,
-        isBotMatch: false
-      });
-    }
-
-    function startMatchAsChallenger(acceptPacket) {
-      if (state.peer && acceptPacket.guestId && !acceptPacket.guestId.startsWith("bot_")) {
-        try {
-          const direct = state.peer.connect(acceptPacket.guestId, {
-            reliable: false,
-            metadata: { type: "match_duel" }
-          });
-          bindDirectMatchConnection(direct);
-        } catch (e) {}
+        if (sim.rafId) cancelAnimationFrame(sim.rafId);
+        sim.lastFrameMs = performance.now();
+        sim.rafId = requestAnimationFrame(stepMatchFrame);
       }
 
-      beginMatch({
-        id: acceptPacket.matchId,
-        role: "host",
-        hostId: state.myId,
-        hostName: state.myName,
-        guestId: acceptPacket.guestId,
-        guestName: acceptPacket.guestName,
-        durationSec: acceptPacket.durationSec || state.settings.durationSec,
-        startedAt: acceptPacket.startedAt,
-        isBotMatch: false
-      });
-    }
+      function sendMatchSyncPacket() {
+        const m = state.match;
+        if (!m || m.ended) return;
 
-    function bindDirectMatchConnection(conn) {
-      state.directMatchConn = conn;
-      conn.on("data", (pkt) => {
-        if (state.inMatch && state.match && pkt && pkt.matchId === state.match.id) {
-          handleRemoteMatchPacket(pkt);
-        }
-      });
-      conn.on("close", () => {
-        if (state.directMatchConn === conn) state.directMatchConn = null;
-      });
-    }
-
-    function sendMatchPacket(packet) {
-      packet.senderId = state.myId;
-      if (state.match) {
-        packet.targetId = state.match.role === "host" ? state.match.guestId : state.match.hostId;
-      }
-
-      if (state.directMatchConn && state.directMatchConn.open) {
-        try { state.directMatchConn.send(packet); } catch (e) {}
-      }
-      sendRoomPacket(packet);
-    }
-
-    // ============================================================================
-    // MOTOR DA PARTIDA GOL A GOL (DINÂMICA TURBO E DISPUTA ACIRRADA)
-    // ============================================================================
-    const FIELD_W = 1000;
-    const FIELD_H = 1600;
-    const GOAL_W = 350;
-    const PADDLE_R = 64;
-    const BALL_R = 34;
-
-    const engine = {
-      canvas: null,
-      ctx: null,
-      rafId: null,
-      lastTime: 0,
-      lastDigit: null,
-      particles: [],
-      ball: { x: 500, y: 800, vx: 0, vy: 0 },
-      myPaddle: { x: 500, y: 1360, prevX: 500, prevY: 1360, vx: 0, vy: 0 },
-      oppPaddle: { x: 500, y: 240, targetX: 500, targetY: 240 },
-      dragging: false,
-      keys: { left: false, right: false, up: false, down: false }
-    };
-
-    function beginMatch(cfg) {
-      state.inMatch = true;
-      state.match = {
-        id: cfg.id,
-        role: cfg.role,
-        hostId: cfg.hostId,
-        hostName: cfg.hostName,
-        guestId: cfg.guestId,
-        guestName: cfg.guestName,
-        durationSec: cfg.durationSec,
-        startedAt: cfg.startedAt,
-        isBotMatch: Boolean(cfg.isBotMatch),
-        status: "countdown",
-        hostScore: 0,
-        guestScore: 0
-      };
-
-      engine.ball = { x: 500, y: 800, vx: 0, vy: 0 };
-      engine.myPaddle = { x: 500, y: 1360, prevX: 500, prevY: 1360, vx: 0, vy: 0 };
-      engine.oppPaddle = { x: 500, y: 240, targetX: 500, targetY: 240 };
-      engine.particles = [];
-      engine.lastDigit = null;
-
-      announcePresence("playing");
-      switchScreen("screenGame");
-      setupControls();
-      resizeCanvas();
-
-      const isHost = cfg.role === "host";
-      document.getElementById("hudMyName").textContent = isHost ? cfg.hostName : cfg.guestName;
-      document.getElementById("hudOpponentName").textContent = isHost ? cfg.guestName : cfg.hostName;
-      document.getElementById("hudMyScore").textContent = "0";
-      document.getElementById("hudOpponentScore").textContent = "0";
-      document.getElementById("hudTimer").textContent = formatTime(cfg.durationSec);
-
-      clearInterval(state.matchSyncTimer);
-      if (!cfg.isBotMatch) {
-        state.matchSyncTimer = setInterval(() => {
-          broadcastMatchTick();
-        }, 40);
-      }
-
-      engine.lastTime = performance.now();
-      cancelAnimationFrame(engine.rafId);
-      engine.rafId = requestAnimationFrame(gameLoop);
-    }
-
-    function broadcastMatchTick() {
-      if (!state.inMatch || !state.match || state.match.status === "finished") return;
-      const isHost = state.match.role === "host";
-
-      if (isHost) {
-        sendMatchPacket({
-          type: "MATCH_STATE",
-          matchId: state.match.id,
-          hostPaddle: { x: Math.round(engine.myPaddle.x), y: Math.round(engine.myPaddle.y) },
-          ball: {
-            x: Math.round(engine.ball.x),
-            y: Math.round(engine.ball.y),
-            vx: Math.round(engine.ball.vx),
-            vy: Math.round(engine.ball.vy)
-          },
-          hostScore: state.match.hostScore,
-          guestScore: state.match.guestScore
-        });
-      } else {
-        sendMatchPacket({
-          type: "MATCH_STATE",
-          matchId: state.match.id,
-          guestPaddle: {
-            x: Math.round(FIELD_W - engine.myPaddle.x),
-            y: Math.round(FIELD_H - engine.myPaddle.y)
-          }
-        });
-      }
-    }
-
-    function handleRemoteMatchPacket(pkt) {
-      if (!state.match || state.match.status === "finished") return;
-      const isHost = state.match.role === "host";
-
-      if (pkt.type === "MATCH_STATE") {
-        if (isHost && pkt.guestPaddle) {
-          engine.oppPaddle.targetX = pkt.guestPaddle.x;
-          engine.oppPaddle.targetY = pkt.guestPaddle.y;
-        } else if (!isHost) {
-          if (pkt.hostPaddle) {
-            engine.oppPaddle.targetX = FIELD_W - pkt.hostPaddle.x;
-            engine.oppPaddle.targetY = FIELD_H - pkt.hostPaddle.y;
-          }
-          if (pkt.ball) {
-            engine.ball.x = FIELD_W - pkt.ball.x;
-            engine.ball.y = FIELD_H - pkt.ball.y;
-            engine.ball.vx = -pkt.ball.vx;
-            engine.ball.vy = -pkt.ball.vy;
-          }
-          if (typeof pkt.hostScore === "number") {
-            state.match.hostScore = pkt.hostScore;
-            state.match.guestScore = pkt.guestScore;
-            updateScoreboardUI();
-          }
-        }
-      } else if (pkt.type === "MATCH_GOAL") {
-        state.match.hostScore = pkt.hostScore;
-        state.match.guestScore = pkt.guestScore;
-        engine.ball = { x: 500, y: 800, vx: 0, vy: 0 };
-        updateScoreboardUI();
-        triggerGoalBanner(pkt.scorerName);
-      } else if (pkt.type === "MATCH_END") {
-        state.match.hostScore = pkt.hostScore;
-        state.match.guestScore = pkt.guestScore;
-        endMatchAndShowResult(pkt.winnerId, pkt.reason);
-      }
-    }
-
-    function updateScoreboardUI() {
-      if (!state.match) return;
-      const isHost = state.match.role === "host";
-      document.getElementById("hudMyScore").textContent = isHost ? state.match.hostScore : state.match.guestScore;
-      document.getElementById("hudOpponentScore").textContent = isHost ? state.match.guestScore : state.match.hostScore;
-    }
-
-    function triggerGoalBanner(scorerName) {
-      SoundFX.goal();
-      spawnParticles(500, 800, "#ff6b00", 52);
-      spawnParticles(500, 800, "#fbbf24", 28);
-      const banner = document.getElementById("goalBannerOverlay");
-      document.getElementById("goalScorerLabel").textContent = `Gol de ${scorerName}!`;
-      banner.classList.remove("hidden");
-      setTimeout(() => banner.classList.add("hidden"), 1550);
-    }
-
-    function spawnParticles(x, y, color, count = 16) {
-      for (let i = 0; i < count; i++) {
-        const ang = Math.random() * Math.PI * 2;
-        const spd = 180 + Math.random() * 680;
-        engine.particles.push({
-          x, y,
-          vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd,
-          life: 0.42 + Math.random() * 0.32,
-          maxLife: 0.74,
-          color
-        });
-      }
-    }
-
-    function gameLoop(now) {
-      if (!state.inMatch || !state.match) return;
-
-      const dt = Math.min(0.05, (now - engine.lastTime) / 1000);
-      engine.lastTime = now;
-
-      const m = state.match;
-      const elapsed = (Date.now() - m.startedAt) / 1000;
-
-      if (elapsed < 0.6) {
-        const overlay = document.getElementById("countdownOverlay");
-        const digitEl = document.getElementById("countdownDigit");
-        overlay.classList.remove("hidden");
-
-        const displayVal = elapsed < 0 ? String(Math.ceil(Math.abs(elapsed))) : "VAI!";
-        if (engine.lastDigit !== displayVal) {
-          engine.lastDigit = displayVal;
-          digitEl.textContent = displayVal;
-          digitEl.classList.remove("countdown-number");
-          void digitEl.offsetWidth;
-          digitEl.classList.add("countdown-number");
-          SoundFX.beep(displayVal === "VAI!");
-        }
-      } else {
-        const overlay = document.getElementById("countdownOverlay");
-        if (!overlay.classList.contains("hidden")) {
-          overlay.classList.add("hidden");
-          SoundFX.whistle();
-          if (m.role === "host" && m.status === "countdown") {
-            m.status = "playing";
-            const ang = (Math.random() * 0.7 - 0.35);
-            const dirY = Math.random() > 0.5 ? 1 : -1;
-            const startSpd = 680;
-            engine.ball.vx = Math.sin(ang) * startSpd;
-            engine.ball.vy = Math.cos(ang) * startSpd * dirY;
-          }
-        }
-
-        const effectiveElapsed = Math.max(0, elapsed - 0.6);
-        const remaining = Math.max(0, m.durationSec - effectiveElapsed);
-        document.getElementById("hudTimer").textContent = formatTime(remaining);
-
-        if (remaining <= 0 && m.status !== "finished" && m.role === "host") {
-          let winnerId = "draw";
-          if (m.hostScore > m.guestScore) winnerId = m.hostId;
-          else if (m.guestScore > m.hostScore) winnerId = m.guestId;
-
-          sendMatchPacket({
-            type: "MATCH_END",
+        if (m.role === "p1") {
+          publishMessage(`${TOPIC_MATCH_PREFIX}${m.id}`, {
+            kind: "P1_STATE",
             matchId: m.id,
-            winnerId,
-            reason: "Tempo regulamentar encerrado",
-            hostScore: m.hostScore,
-            guestScore: m.guestScore
+            senderId: state.myId,
+            p1: { x: Math.round(sim.p1.x), y: Math.round(sim.p1.y) },
+            ball: {
+              x: Math.round(sim.ball.x),
+              y: Math.round(sim.ball.y),
+              vx: Math.round(sim.ball.vx),
+              vy: Math.round(sim.ball.vy)
+            },
+            p1Score: m.p1Score,
+            p2Score: m.p2Score,
+            sentAt: Date.now()
           });
-          endMatchAndShowResult(winnerId, "Tempo regulamentar encerrado");
-          return;
-        }
-      }
-
-      applyKeyboardMove(dt);
-
-      engine.oppPaddle.x += (engine.oppPaddle.targetX - engine.oppPaddle.x) * Math.min(1, dt * 26);
-      engine.oppPaddle.y += (engine.oppPaddle.targetY - engine.oppPaddle.y) * Math.min(1, dt * 26);
-
-      if (m.isBotMatch && elapsed >= 0.6 && m.status !== "finished") {
-        const aimX = Math.max(200, Math.min(800, engine.ball.x));
-        const aimY = engine.ball.y < 820 ? Math.max(130, Math.min(700, engine.ball.y - 25)) : 220;
-        engine.oppPaddle.targetX += (aimX - engine.oppPaddle.targetX) * Math.min(1, dt * 8.4);
-        engine.oppPaddle.targetY += (aimY - engine.oppPaddle.targetY) * Math.min(1, dt * 7.2);
-      }
-
-      engine.myPaddle.vx = (engine.myPaddle.x - engine.myPaddle.prevX) / Math.max(0.006, dt);
-      engine.myPaddle.vy = (engine.myPaddle.y - engine.myPaddle.prevY) / Math.max(0.006, dt);
-      engine.myPaddle.prevX = engine.myPaddle.x;
-      engine.myPaddle.prevY = engine.myPaddle.y;
-
-      if (elapsed >= 0.6 && m.status !== "finished") {
-        stepBallPhysics(dt);
-      }
-
-      updateParticles(dt);
-      renderField();
-
-      engine.rafId = requestAnimationFrame(gameLoop);
-    }
-
-    function stepBallPhysics(dt) {
-      const b = engine.ball;
-      b.x += b.vx * dt;
-      b.y += b.vy * dt;
-
-      const drag = Math.pow(0.9955, dt * 60);
-      b.vx *= drag;
-      b.vy *= drag;
-
-      const curSpd = Math.hypot(b.vx, b.vy);
-      if (curSpd > 10 && curSpd < 440) {
-        const boost = 440 / curSpd;
-        b.vx *= boost;
-        b.vy *= boost;
-      }
-
-      if (b.x - BALL_R < 36) {
-        b.x = 36 + BALL_R;
-        b.vx = Math.abs(b.vx) * 0.98;
-        SoundFX.post();
-        spawnParticles(b.x, b.y, "#ffffff", 6);
-      } else if (b.x + BALL_R > FIELD_W - 36) {
-        b.x = FIELD_W - 36 - BALL_R;
-        b.vx = -Math.abs(b.vx) * 0.98;
-        SoundFX.post();
-        spawnParticles(b.x, b.y, "#ffffff", 6);
-      }
-
-      const goalLeft = (FIELD_W - GOAL_W) / 2;
-      const goalRight = (FIELD_W + GOAL_W) / 2;
-      const inGoal = b.x > goalLeft + 8 && b.x < goalRight - 8;
-
-      if (b.y - BALL_R < 44) {
-        if (inGoal) {
-          if (state.match.role === "host") onHostScoreGoal("host");
-          return;
         } else {
-          b.y = 44 + BALL_R;
-          b.vy = Math.abs(b.vy) * 0.98;
-          SoundFX.post();
-          spawnParticles(b.x, b.y, "#ffffff", 6);
+          publishMessage(`${TOPIC_MATCH_PREFIX}${m.id}`, {
+            kind: "P2_STATE",
+            matchId: m.id,
+            senderId: state.myId,
+            p2: { x: Math.round(sim.p2.x), y: Math.round(sim.p2.y) },
+            sentAt: Date.now()
+          });
         }
       }
 
-      if (b.y + BALL_R > FIELD_H - 44) {
-        if (inGoal) {
-          if (state.match.role === "host") onHostScoreGoal("guest");
-          return;
+      function handleMatchPacket(msg) {
+        const m = state.match;
+        if (!m || m.ended || msg.matchId !== m.id || msg.senderId === state.myId) return;
+
+        state.lastRemoteMatchPacketAt = Date.now();
+
+        if (msg.kind === "P2_STATE" && m.role === "p1" && msg.p2) {
+          sim.p2.targetX = clampCoord(msg.p2.x, WORLD_W / 2 + PLAYER_RADIUS + 10, WORLD_W - WALL_PAD - PLAYER_RADIUS);
+          sim.p2.targetY = clampCoord(msg.p2.y, WALL_PAD + PLAYER_RADIUS, WORLD_H - WALL_PAD - PLAYER_RADIUS);
+        } else if (msg.kind === "P1_STATE" && m.role === "p2") {
+          if (msg.p1) {
+            sim.p1.targetX = clampCoord(msg.p1.x, WALL_PAD + PLAYER_RADIUS, WORLD_W / 2 - PLAYER_RADIUS - 10);
+            sim.p1.targetY = clampCoord(msg.p1.y, WALL_PAD + PLAYER_RADIUS, WORLD_H - WALL_PAD - PLAYER_RADIUS);
+          }
+          if (msg.ball) {
+            sim.ball.targetX = msg.ball.x;
+            sim.ball.targetY = msg.ball.y;
+            sim.ball.vx = msg.ball.vx;
+            sim.ball.vy = msg.ball.vy;
+          }
+          if (typeof msg.p1Score === "number" && typeof msg.p2Score === "number") {
+            const scored = msg.p1Score > m.p1Score || msg.p2Score > m.p2Score;
+            m.p1Score = msg.p1Score;
+            m.p2Score = msg.p2Score;
+            updateMatchHudScores();
+            if (scored) {
+              triggerGoalCelebration(msg.p1Score > msg.p2Score ? m.p1Name : m.p2Name);
+            }
+          }
+        } else if (msg.kind === "GOAL_EVENT") {
+          m.p1Score = msg.p1Score;
+          m.p2Score = msg.p2Score;
+          sim.ball.x = WORLD_W / 2;
+          sim.ball.y = WORLD_H / 2;
+          sim.ball.targetX = WORLD_W / 2;
+          sim.ball.targetY = WORLD_H / 2;
+          sim.ball.vx = 0;
+          sim.ball.vy = 0;
+          updateMatchHudScores();
+          triggerGoalCelebration(msg.scorerName || "Gol!");
+        } else if (msg.kind === "MATCH_END") {
+          m.p1Score = typeof msg.p1Score === "number" ? msg.p1Score : m.p1Score;
+          m.p2Score = typeof msg.p2Score === "number" ? msg.p2Score : m.p2Score;
+          finishMatch(msg.winnerId, msg.reason || "Partida encerrada");
+        }
+      }
+
+      function updateMatchHudScores() {
+        if (!state.match) return;
+        document.getElementById("hudP1Score").textContent = String(state.match.p1Score);
+        document.getElementById("hudP2Score").textContent = String(state.match.p2Score);
+      }
+
+      function triggerGoalCelebration(scorerName) {
+        AudioEngine.playGoalCheer();
+        addSparks(WORLD_W / 2, WORLD_H / 2, "#ff6b00", 42);
+        addSparks(WORLD_W / 2, WORLD_H / 2, "#fbbf24", 24);
+        const banner = document.getElementById("goalBannerBox");
+        document.getElementById("goalBannerScorer").textContent = `Gol de ${scorerName}!`;
+        banner.classList.remove("hidden");
+        setTimeout(() => {
+          banner.classList.add("hidden");
+        }, 1450);
+      }
+
+      function addSparks(x, y, color, count) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 180 + Math.random() * 680;
+          sim.sparks.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 0.4 + Math.random() * 0.35,
+            maxLife: 0.75,
+            color
+          });
+        }
+      }
+
+      function clampCoord(val, min, max) {
+        return Math.max(min, Math.min(max, val));
+      }
+
+      function moveLocalPlayerByKeys(dt) {
+        const m = state.match;
+        if (!m || m.ended) return;
+        const speed = 1080 * dt;
+        let dx = 0;
+        let dy = 0;
+        if (sim.keys.left) dx -= speed;
+        if (sim.keys.right) dx += speed;
+        if (sim.keys.up) dy -= speed;
+        if (sim.keys.down) dy += speed;
+        if (dx === 0 && dy === 0) return;
+
+        if (m.role === "p1") {
+          sim.p1.x = clampCoord(sim.p1.x + dx, WALL_PAD + PLAYER_RADIUS, WORLD_W / 2 - PLAYER_RADIUS - 8);
+          sim.p1.y = clampCoord(sim.p1.y + dy, WALL_PAD + PLAYER_RADIUS, WORLD_H - WALL_PAD - PLAYER_RADIUS);
         } else {
-          b.y = FIELD_H - 44 - BALL_R;
-          b.vy = -Math.abs(b.vy) * 0.98;
-          SoundFX.post();
-          spawnParticles(b.x, b.y, "#ffffff", 6);
+          sim.p2.x = clampCoord(sim.p2.x + dx, WORLD_W / 2 + PLAYER_RADIUS + 8, WORLD_W - WALL_PAD - PLAYER_RADIUS);
+          sim.p2.y = clampCoord(sim.p2.y + dy, WALL_PAD + PLAYER_RADIUS, WORLD_H - WALL_PAD - PLAYER_RADIUS);
         }
       }
 
-      collidePaddleBall(engine.myPaddle, b, true);
-      collidePaddleBall(engine.oppPaddle, b, false);
+      function stepMatchFrame(nowMs) {
+        const m = state.match;
+        if (!m || m.ended) return;
 
-      const maxSpd = 2250;
-      const spd = Math.hypot(b.vx, b.vy);
-      if (spd > maxSpd) {
-        b.vx = (b.vx / spd) * maxSpd;
-        b.vy = (b.vy / spd) * maxSpd;
-      }
-    }
+        const dt = Math.min(0.05, Math.max(0.001, (nowMs - sim.lastFrameMs) / 1000));
+        sim.lastFrameMs = nowMs;
 
-    function collidePaddleBall(paddle, ball, isMine) {
-      const dx = ball.x - paddle.x;
-      const dy = ball.y - paddle.y;
-      const dist = Math.hypot(dx, dy);
-      const minD = PADDLE_R + BALL_R;
+        const msUntilStart = m.startAtEpoch - Date.now();
+        const countdownEl = document.getElementById("countdownBox");
+        const digitEl = document.getElementById("countdownValue");
 
-      if (dist < minD && dist > 0.001) {
-        const nx = dx / dist;
-        const ny = dy / dist;
-
-        ball.x = paddle.x + nx * (minD + 3);
-        ball.y = paddle.y + ny * (minD + 3);
-
-        const pvx = isMine ? paddle.vx * 0.78 : 0;
-        const pvy = isMine ? paddle.vy * 0.78 : 0;
-        const pSpeed = Math.hypot(pvx, pvy);
-
-        const relVx = ball.vx - pvx;
-        const relVy = ball.vy - pvy;
-        const sep = relVx * nx + relVy * ny;
-
-        if (sep < 0) {
-          const imp = -2.1 * sep;
-          ball.vx += imp * nx + pvx * 0.65;
-          ball.vy += imp * ny + pvy * 0.65;
-
-          const kickFloor = 840 + Math.min(620, pSpeed * 0.35);
-          const newSpd = Math.hypot(ball.vx, ball.vy);
-          if (newSpd < kickFloor) {
-            ball.vx = nx * kickFloor;
-            ball.vy = ny * kickFloor;
+        if (msUntilStart > 0) {
+          countdownEl.classList.remove("hidden");
+          const countNum = String(Math.max(1, Math.min(5, Math.ceil(msUntilStart / 1000))));
+          if (sim.lastCountdownLabel !== countNum) {
+            sim.lastCountdownLabel = countNum;
+            digitEl.textContent = countNum;
+            digitEl.classList.remove("pop-in");
+            void digitEl.offsetWidth;
+            digitEl.classList.add("pop-in");
+            AudioEngine.playCountdown(false);
+          }
+        } else {
+          if (!countdownEl.classList.contains("hidden")) {
+            countdownEl.classList.add("hidden");
+            AudioEngine.playCountdown(true);
+            AudioEngine.playWhistle();
+          }
+          if (!m.kickoffDone && m.role === "p1") {
+            m.kickoffDone = true;
+            launchKickoffBall(Math.random() > 0.5 ? 1 : -1);
           }
 
-          SoundFX.kick(kickFloor / 840);
-          spawnParticles(ball.x, ball.y, isMine ? "#ff6b00" : "#38bdf8", 14);
+          const elapsedSec = Math.max(0, (Date.now() - m.startAtEpoch) / 1000);
+          const remainingSec = Math.max(0, m.durationSec - elapsedSec);
+          document.getElementById("hudClock").textContent = formatClock(remainingSec);
+
+          if (remainingSec <= 0 && m.role === "p1") {
+            let winnerId = "draw";
+            if (m.p1Score > m.p2Score) winnerId = m.p1Id;
+            else if (m.p2Score > m.p1Score) winnerId = m.p2Id;
+
+            publishMessage(`${TOPIC_MATCH_PREFIX}${m.id}`, {
+              kind: "MATCH_END",
+              matchId: m.id,
+              winnerId,
+              reason: "Tempo regulamentar encerrado",
+              p1Score: m.p1Score,
+              p2Score: m.p2Score
+            });
+            finishMatch(winnerId, "Tempo regulamentar encerrado");
+            return;
+          }
+        }
+
+        moveLocalPlayerByKeys(dt);
+
+        // Calcula velocidades instantâneas dos jogadores para chutes potentes
+        sim.p1.vx = (sim.p1.x - sim.p1.prevX) / dt;
+        sim.p1.vy = (sim.p1.y - sim.p1.prevY) / dt;
+        sim.p1.prevX = sim.p1.x;
+        sim.p1.prevY = sim.p1.y;
+
+        if (m.role === "p1") {
+          if (m.isTestOpponent && msUntilStart <= 0) {
+            updateTestBotPaddle(dt);
+          } else {
+            sim.p2.x += (sim.p2.targetX - sim.p2.x) * Math.min(1, dt * 24);
+            sim.p2.y += (sim.p2.targetY - sim.p2.y) * Math.min(1, dt * 24);
+          }
+
+          if (msUntilStart <= 0 && Date.now() >= m.goalCooldownUntil) {
+            updateAuthoritativeBallPhysics(dt);
+          }
+        } else {
+          // Jogador p2 suaviza o movimento remoto de p1 e da bola
+          if (typeof sim.p1.targetX === "number") {
+            sim.p1.x += (sim.p1.targetX - sim.p1.x) * Math.min(1, dt * 24);
+            sim.p1.y += (sim.p1.targetY - sim.p1.y) * Math.min(1, dt * 24);
+          }
+          sim.ball.x += sim.ball.vx * dt;
+          sim.ball.y += sim.ball.vy * dt;
+          sim.ball.x += (sim.ball.targetX - sim.ball.x) * Math.min(1, dt * 18);
+          sim.ball.y += (sim.ball.targetY - sim.ball.y) * Math.min(1, dt * 18);
+        }
+
+        updateSparks(dt);
+        drawPitchScene();
+        sim.rafId = requestAnimationFrame(stepMatchFrame);
+      }
+
+      function launchKickoffBall(dirX) {
+        const angle = (Math.random() * 0.65 - 0.325);
+        const speed = 760;
+        sim.ball.x = WORLD_W / 2;
+        sim.ball.y = WORLD_H / 2;
+        sim.ball.targetX = WORLD_W / 2;
+        sim.ball.targetY = WORLD_H / 2;
+        sim.ball.vx = Math.cos(angle) * speed * dirX;
+        sim.ball.vy = Math.sin(angle) * speed;
+      }
+
+      function updateTestBotPaddle(dt) {
+        const goalX = WORLD_W - WALL_PAD - PLAYER_RADIUS - 12;
+        let desiredX = goalX;
+        let desiredY = WORLD_H / 2;
+
+        if (sim.ball.x > WORLD_W * 0.46) {
+          desiredX = clampCoord(sim.ball.x - 36, WORLD_W / 2 + PLAYER_RADIUS + 14, WORLD_W - WALL_PAD - PLAYER_RADIUS);
+          desiredY = clampCoord(sim.ball.y, WALL_PAD + PLAYER_RADIUS, WORLD_H - WALL_PAD - PLAYER_RADIUS);
+        } else {
+          desiredY = clampCoord(sim.ball.y * 0.72 + (WORLD_H / 2) * 0.28, WORLD_H / 2 - GOAL_HEIGHT * 0.48, WORLD_H / 2 + GOAL_HEIGHT * 0.48);
+        }
+
+        sim.p2.x += (desiredX - sim.p2.x) * Math.min(1, dt * 7.8);
+        sim.p2.y += (desiredY - sim.p2.y) * Math.min(1, dt * 7.8);
+      }
+
+      function updateAuthoritativeBallPhysics(dt) {
+        const b = sim.ball;
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+
+        // Atrito leve para manter disputas rápidas e acirradas
+        const friction = Math.pow(0.9965, dt * 60);
+        b.vx *= friction;
+        b.vy *= friction;
+
+        // Mantém piso mínimo de velocidade para não ficar lenta
+        const currentSpeed = Math.hypot(b.vx, b.vy);
+        if (currentSpeed > 15 && currentSpeed < 490) {
+          const ratio = 490 / currentSpeed;
+          b.vx *= ratio;
+          b.vy *= ratio;
+        }
+
+        // Tabelas superior e inferior
+        if (b.y - BALL_RADIUS < WALL_PAD) {
+          b.y = WALL_PAD + BALL_RADIUS;
+          b.vy = Math.abs(b.vy) * 0.99;
+          AudioEngine.playPost();
+          addSparks(b.x, b.y, "#ffffff", 6);
+        } else if (b.y + BALL_RADIUS > WORLD_H - WALL_PAD) {
+          b.y = WORLD_H - WALL_PAD - BALL_RADIUS;
+          b.vy = -Math.abs(b.vy) * 0.99;
+          AudioEngine.playPost();
+          addSparks(b.x, b.y, "#ffffff", 6);
+        }
+
+        const goalTop = (WORLD_H - GOAL_HEIGHT) / 2;
+        const goalBottom = (WORLD_H + GOAL_HEIGHT) / 2;
+        const insideGoalMouth = b.y - BALL_RADIUS * 0.45 > goalTop && b.y + BALL_RADIUS * 0.45 < goalBottom;
+
+        // Linha de fundo esquerda (Gol do Jogador 2)
+        if (b.x - BALL_RADIUS < WALL_PAD) {
+          if (insideGoalMouth) {
+            registerGoal("p2");
+            return;
+          } else {
+            b.x = WALL_PAD + BALL_RADIUS;
+            b.vx = Math.abs(b.vx) * 0.99;
+            AudioEngine.playPost();
+            addSparks(b.x, b.y, "#ffffff", 7);
+          }
+        }
+
+        // Linha de fundo direita (Gol do Jogador 1)
+        if (b.x + BALL_RADIUS > WORLD_W - WALL_PAD) {
+          if (insideGoalMouth) {
+            registerGoal("p1");
+            return;
+          } else {
+            b.x = WORLD_W - WALL_PAD - BALL_RADIUS;
+            b.vx = -Math.abs(b.vx) * 0.99;
+            AudioEngine.playPost();
+            addSparks(b.x, b.y, "#ffffff", 7);
+          }
+        }
+
+        // Colisão com os jogadores/rebatedores
+        resolvePaddleCollision(sim.p1, b, "#ff6b00");
+        resolvePaddleCollision(sim.p2, b, "#38bdf8");
+
+        // Previne bola presa ou parada em cantos
+        const speedAfter = Math.hypot(b.vx, b.vy);
+        const nearCorner = (b.x < WALL_PAD + BALL_RADIUS + 18 || b.x > WORLD_W - WALL_PAD - BALL_RADIUS - 18) &&
+                           (b.y < WALL_PAD + BALL_RADIUS + 18 || b.y > WORLD_H - WALL_PAD - BALL_RADIUS - 18);
+        if (nearCorner && speedAfter < 520) {
+          const toCenterX = WORLD_W / 2 - b.x;
+          const toCenterY = WORLD_H / 2 - b.y;
+          const len = Math.hypot(toCenterX, toCenterY) || 1;
+          b.vx = (toCenterX / len) * 680;
+          b.vy = (toCenterY / len) * 680;
+        }
+
+        // Limite superior dinâmico para disputas intensas
+        const maxSpeed = 2350;
+        if (speedAfter > maxSpeed) {
+          b.vx = (b.vx / speedAfter) * maxSpeed;
+          b.vy = (b.vy / speedAfter) * maxSpeed;
         }
       }
-    }
 
-    function onHostScoreGoal(side) {
-      if (!state.match || state.match.status === "finished") return;
-      engine.ball = { x: 500, y: 800, vx: 0, vy: 0 };
+      function resolvePaddleCollision(paddle, ball, sparkColor) {
+        const dx = ball.x - paddle.x;
+        const dy = ball.y - paddle.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = PLAYER_RADIUS + BALL_RADIUS;
 
-      if (side === "host") state.match.hostScore++;
-      else state.match.guestScore++;
+        if (dist < minDist && dist > 0.001) {
+          const nx = dx / dist;
+          const ny = dy / dist;
 
-      const scorerName = side === "host" ? state.match.hostName : state.match.guestName;
-      updateScoreboardUI();
-      triggerGoalBanner(scorerName);
+          ball.x = paddle.x + nx * (minDist + 2);
+          ball.y = paddle.y + ny * (minDist + 2);
 
-      sendMatchPacket({
-        type: "MATCH_GOAL",
-        matchId: state.match.id,
-        hostScore: state.match.hostScore,
-        guestScore: state.match.guestScore,
-        scorerName
-      });
+          const pvx = paddle.vx || 0;
+          const pvy = paddle.vy || 0;
+          const relVx = ball.vx - pvx;
+          const relVy = ball.vy - pvy;
+          const sepVel = relVx * nx + relVy * ny;
 
-      setTimeout(() => {
-        if (!state.inMatch || !state.match || state.match.status === "finished") return;
-        const ang = (Math.random() * 0.8 - 0.4);
-        const dirY = side === "host" ? -1 : 1;
-        const restartSpd = 740;
-        engine.ball.x = 500;
-        engine.ball.y = 800;
-        engine.ball.vx = Math.sin(ang) * restartSpd;
-        engine.ball.vy = Math.cos(ang) * restartSpd * dirY;
-      }, 1200);
-    }
+          if (sepVel < 0) {
+            const impulse = -2.15 * sepVel;
+            ball.vx += impulse * nx + pvx * 0.55;
+            ball.vy += impulse * ny + pvy * 0.55;
 
-    // ============================================================================
-    // DESISTÊNCIA E ENCERRAMENTO DA PARTIDA
-    // ============================================================================
-    document.getElementById("btnForfeitMatch").addEventListener("click", () => {
-      document.getElementById("modalConfirmForfeit").classList.remove("hidden");
-    });
+            const paddleSpeed = Math.hypot(pvx, pvy);
+            const minKickSpeed = 880 + Math.min(680, paddleSpeed * 0.35);
+            const curSpd = Math.hypot(ball.vx, ball.vy);
+            if (curSpd < minKickSpeed) {
+              ball.vx = nx * minKickSpeed;
+              ball.vy = ny * minKickSpeed;
+            }
 
-    document.getElementById("btnCancelForfeit").addEventListener("click", () => {
-      document.getElementById("modalConfirmForfeit").classList.add("hidden");
-    });
-
-    document.getElementById("btnConfirmForfeit").addEventListener("click", () => {
-      document.getElementById("modalConfirmForfeit").classList.add("hidden");
-      if (!state.match || state.match.status === "finished") return;
-
-      const m = state.match;
-      const winnerId = m.role === "host" ? m.guestId : m.hostId;
-      const reason = `${state.myName} desistiu da partida`;
-
-      sendMatchPacket({
-        type: "MATCH_END",
-        matchId: m.id,
-        winnerId,
-        reason,
-        hostScore: m.hostScore,
-        guestScore: m.guestScore
-      });
-
-      endMatchAndShowResult(winnerId, reason);
-    });
-
-    function endMatchAndShowResult(winnerId, reason) {
-      if (!state.match || state.match.status === "finished") return;
-      state.match.status = "finished";
-
-      cancelAnimationFrame(engine.rafId);
-      clearInterval(state.matchSyncTimer);
-      if (state.directMatchConn) {
-        try { state.directMatchConn.close(); } catch (e) {}
-        state.directMatchConn = null;
+            AudioEngine.playKick(minKickSpeed / 880);
+            addSparks(ball.x, ball.y, sparkColor, 12);
+          }
+        }
       }
 
-      SoundFX.whistle();
+      function registerGoal(scorerRole) {
+        const m = state.match;
+        if (!m || m.ended) return;
 
-      const m = state.match;
-      const isHost = m.role === "host";
-      const myScore = isHost ? m.hostScore : m.guestScore;
-      const oppScore = isHost ? m.guestScore : m.hostScore;
-      const myName = isHost ? m.hostName : m.guestName;
-      const oppName = isHost ? m.guestName : m.hostName;
+        if (scorerRole === "p1") m.p1Score++;
+        else m.p2Score++;
 
-      document.getElementById("resMyName").textContent = myName;
-      document.getElementById("resMyScore").textContent = myScore;
-      document.getElementById("resOppName").textContent = oppName;
-      document.getElementById("resOppScore").textContent = oppScore;
-      document.getElementById("resultSubtitle").textContent = reason;
+        const scorerName = scorerRole === "p1" ? m.p1Name : m.p2Name;
+        sim.ball.x = WORLD_W / 2;
+        sim.ball.y = WORLD_H / 2;
+        sim.ball.targetX = WORLD_W / 2;
+        sim.ball.targetY = WORLD_H / 2;
+        sim.ball.vx = 0;
+        sim.ball.vy = 0;
+        m.goalCooldownUntil = Date.now() + 1250;
 
-      const iconEl = document.getElementById("resultIcon");
-      const titleEl = document.getElementById("resultTitle");
+        updateMatchHudScores();
+        triggerGoalCelebration(scorerName);
 
-      if (winnerId === "draw") {
-        iconEl.textContent = "🤝";
-        titleEl.textContent = "EMPATE!";
-        titleEl.className = "font-display text-2xl sm:text-3xl font-black text-amber-400 tracking-wide";
-      } else if (winnerId === state.myId) {
-        iconEl.textContent = "🏆";
-        titleEl.textContent = "VOCÊ VENCEU!";
-        titleEl.className = "font-display text-2xl sm:text-3xl font-black text-emerald-400 tracking-wide";
-      } else {
-        iconEl.textContent = "🥈";
-        titleEl.textContent = "DERROTA";
-        titleEl.className = "font-display text-2xl sm:text-3xl font-black text-rose-400 tracking-wide";
+        publishMessage(`${TOPIC_MATCH_PREFIX}${m.id}`, {
+          kind: "GOAL_EVENT",
+          matchId: m.id,
+          p1Score: m.p1Score,
+          p2Score: m.p2Score,
+          scorerName
+        });
+
+        setTimeout(() => {
+          if (!state.match || state.match.ended || state.match.id !== m.id) return;
+          launchKickoffBall(scorerRole === "p1" ? 1 : -1);
+        }, 1250);
       }
 
-      document.getElementById("modalMatchResult").classList.remove("hidden");
-    }
-
-    document.getElementById("btnResultBackToLobby").addEventListener("click", () => {
-      document.getElementById("modalMatchResult").classList.add("hidden");
-      state.inMatch = false;
-      state.match = null;
-      announcePresence("available");
-      switchScreen("screenLobby");
-      renderPlayersList();
-    });
-
-    document.getElementById("btnResultExitGame").addEventListener("click", () => {
-      document.getElementById("modalMatchResult").classList.add("hidden");
-      exitToHomeScreen();
-    });
-
-    // ============================================================================
-    // RENDERIZAÇÃO DO CAMPO (CANVAS 2D)
-    // ============================================================================
-    function updateParticles(dt) {
-      for (let i = engine.particles.length - 1; i >= 0; i--) {
-        const p = engine.particles[i];
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.life -= dt;
-        if (p.life <= 0) engine.particles.splice(i, 1);
-      }
-    }
-
-    function renderField() {
-      const canvas = engine.canvas;
-      const ctx = engine.ctx;
-      if (!canvas || !ctx) return;
-
-      const sx = canvas.width / FIELD_W;
-      const sy = canvas.height / FIELD_H;
-
-      ctx.save();
-      ctx.scale(sx, sy);
-
-      const stripes = 10;
-      const sh = FIELD_H / stripes;
-      for (let i = 0; i < stripes; i++) {
-        ctx.fillStyle = i % 2 === 0 ? "#122b20" : "#0e2219";
-        ctx.fillRect(0, i * sh, FIELD_W, sh);
+      function updateSparks(dt) {
+        for (let i = sim.sparks.length - 1; i >= 0; i--) {
+          const s = sim.sparks[i];
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          s.life -= dt;
+          if (s.life <= 0) sim.sparks.splice(i, 1);
+        }
       }
 
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.32)";
-      ctx.lineWidth = 8;
-      ctx.strokeRect(36, 44, FIELD_W - 72, FIELD_H - 88);
+      function drawPitchScene() {
+        const sx = canvas.width / WORLD_W;
+        const sy = canvas.height / WORLD_H;
 
-      ctx.beginPath();
-      ctx.moveTo(36, FIELD_H / 2);
-      ctx.lineTo(FIELD_W - 36, FIELD_H / 2);
-      ctx.stroke();
+        ctx.save();
+        ctx.scale(sx, sy);
 
-      ctx.beginPath();
-      ctx.arc(FIELD_W / 2, FIELD_H / 2, 165, 0, Math.PI * 2);
-      ctx.stroke();
+        // Gramado com faixas verticais
+        const stripes = 12;
+        const sw = WORLD_W / stripes;
+        for (let i = 0; i < stripes; i++) {
+          ctx.fillStyle = i % 2 === 0 ? "#166534" : "#14532d";
+          ctx.fillRect(i * sw, 0, sw + 1, WORLD_H);
+        }
 
-      ctx.fillStyle = "rgba(255, 107, 0, 0.16)";
-      ctx.font = "900 115px Orbitron, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("WL", FIELD_W / 2, FIELD_H / 2);
+        // Linhas externas do campo
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.42)";
+        ctx.lineWidth = 6;
+        ctx.strokeRect(WALL_PAD, WALL_PAD, WORLD_W - WALL_PAD * 2, WORLD_H - WALL_PAD * 2);
 
-      ctx.strokeRect((FIELD_W - 560) / 2, 44, 560, 230);
-      ctx.strokeRect((FIELD_W - 560) / 2, FIELD_H - 44 - 230, 560, 230);
-
-      const gx = (FIELD_W - GOAL_W) / 2;
-
-      ctx.fillStyle = "rgba(56, 189, 248, 0.22)";
-      ctx.fillRect(gx, 6, GOAL_W, 38);
-      ctx.strokeStyle = "#38bdf8";
-      ctx.lineWidth = 10;
-      ctx.strokeRect(gx, 6, GOAL_W, 38);
-
-      ctx.fillStyle = "rgba(255, 107, 0, 0.26)";
-      ctx.fillRect(gx, FIELD_H - 44, GOAL_W, 38);
-      ctx.strokeStyle = "#ff6b00";
-      ctx.lineWidth = 10;
-      ctx.strokeRect(gx, FIELD_H - 44, GOAL_W, 38);
-
-      engine.particles.forEach((p) => {
-        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
-        ctx.fillStyle = p.color;
+        // Linha do meio e círculo central
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 11, 0, Math.PI * 2);
+        ctx.moveTo(WORLD_W / 2, WALL_PAD);
+        ctx.lineTo(WORLD_W / 2, WORLD_H - WALL_PAD);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(WORLD_W / 2, WORLD_H / 2, 110, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Marca d'água WL no centro
+        ctx.fillStyle = "rgba(255, 158, 0, 0.16)";
+        ctx.font = "900 74px Orbitron, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("WL", WORLD_W / 2, WORLD_H / 2);
+
+        // Grandes áreas esquerda e direita
+        ctx.strokeRect(WALL_PAD, (WORLD_H - 380) / 2, 165, 380);
+        ctx.strokeRect(WORLD_W - WALL_PAD - 165, (WORLD_H - 380) / 2, 165, 380);
+
+        const goalTop = (WORLD_H - GOAL_HEIGHT) / 2;
+
+        // Gol esquerdo (defendido por Jogador 1 - laranja)
+        ctx.fillStyle = "rgba(255, 107, 0, 0.24)";
+        ctx.fillRect(WALL_PAD - GOAL_DEPTH, goalTop, GOAL_DEPTH, GOAL_HEIGHT);
+        ctx.strokeStyle = "#ff6b00";
+        ctx.lineWidth = 7;
+        ctx.strokeRect(WALL_PAD - GOAL_DEPTH, goalTop, GOAL_DEPTH, GOAL_HEIGHT);
+
+        // Gol direito (defendido por Jogador 2 - azul)
+        ctx.fillStyle = "rgba(56, 189, 248, 0.24)";
+        ctx.fillRect(WORLD_W - WALL_PAD, goalTop, GOAL_DEPTH, GOAL_HEIGHT);
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 7;
+        ctx.strokeRect(WORLD_W - WALL_PAD, goalTop, GOAL_DEPTH, GOAL_HEIGHT);
+
+        // Faíscas / partículas
+        sim.sparks.forEach((s) => {
+          ctx.globalAlpha = Math.max(0, s.life / s.maxLife);
+          ctx.fillStyle = s.color;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, 7, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        // Jogador 1 (Esquerda - Laranja) e Jogador 2 (Direita - Azul)
+        drawPlayerToken(sim.p1.x, sim.p1.y, "#c2410c", "#ff7b00", "P1");
+        drawPlayerToken(sim.p2.x, sim.p2.y, "#0369a1", "#38bdf8", "P2");
+
+        // Bola
+        drawBallToken(sim.ball.x, sim.ball.y);
+
+        ctx.restore();
+      }
+
+      function drawPlayerToken(x, y, darkFill, brightFill, tag) {
+        ctx.save();
+        ctx.shadowColor = "rgba(0,0,0,0.55)";
+        ctx.shadowBlur = 14;
+        ctx.shadowOffsetY = 6;
+
+        ctx.fillStyle = darkFill;
+        ctx.beginPath();
+        ctx.arc(x, y, PLAYER_RADIUS, 0, Math.PI * 2);
         ctx.fill();
+
+        ctx.fillStyle = brightFill;
+        ctx.beginPath();
+        ctx.arc(x, y, PLAYER_RADIUS * 0.76, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(x, y, PLAYER_RADIUS * 0.52, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 15px Orbitron, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(tag, x, y + 1);
+        ctx.restore();
+      }
+
+      function drawBallToken(x, y) {
+        ctx.save();
+        ctx.shadowColor = "rgba(0,0,0,0.6)";
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetY = 5;
+
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(x, y, BALL_RADIUS, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "#090a0d";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.fillStyle = "#090a0d";
+        ctx.beginPath();
+        ctx.arc(x, y, BALL_RADIUS * 0.36, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Controles por toque/ponteiro e teclado
+      function applyPointerToMySide(clientX, clientY) {
+        const m = state.match;
+        if (!m || m.ended) return;
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+
+        const wx = ((clientX - rect.left) / rect.width) * WORLD_W;
+        const wy = ((clientY - rect.top) / rect.height) * WORLD_H;
+
+        if (m.role === "p1") {
+          sim.p1.x = clampCoord(wx, WALL_PAD + PLAYER_RADIUS, WORLD_W / 2 - PLAYER_RADIUS - 8);
+          sim.p1.y = clampCoord(wy, WALL_PAD + PLAYER_RADIUS, WORLD_H - WALL_PAD - PLAYER_RADIUS);
+        } else {
+          sim.p2.x = clampCoord(wx, WORLD_W / 2 + PLAYER_RADIUS + 8, WORLD_W - WALL_PAD - PLAYER_RADIUS);
+          sim.p2.y = clampCoord(wy, WALL_PAD + PLAYER_RADIUS, WORLD_H - WALL_PAD - PLAYER_RADIUS);
+        }
+      }
+
+      canvas.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        clearTextSelection();
+        AudioEngine.ensureCtx();
+        sim.pointerDragging = true;
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        applyPointerToMySide(e.clientX, e.clientY);
       });
-      ctx.globalAlpha = 1;
 
-      drawPaddle(ctx, engine.oppPaddle.x, engine.oppPaddle.y, "#0284c7", "#38bdf8");
-      drawPaddle(ctx, engine.myPaddle.x, engine.myPaddle.y, "#c2410c", "#ff7b00");
-      drawBall(ctx, engine.ball.x, engine.ball.y);
+      canvas.addEventListener("pointermove", (e) => {
+        if (!sim.pointerDragging && e.pointerType === "touch") return;
+        applyPointerToMySide(e.clientX, e.clientY);
+      });
 
-      ctx.restore();
-    }
+      canvas.addEventListener("pointerup", () => {
+        sim.pointerDragging = false;
+      });
 
-    function drawPaddle(ctx, x, y, outer, inner) {
-      ctx.save();
-      ctx.shadowColor = "rgba(0,0,0,0.6)";
-      ctx.shadowBlur = 18;
-      ctx.shadowOffsetY = 8;
+      canvas.addEventListener("pointercancel", () => {
+        sim.pointerDragging = false;
+      });
 
-      ctx.fillStyle = outer;
-      ctx.beginPath();
-      ctx.arc(x, y, PADDLE_R, 0, Math.PI * 2);
-      ctx.fill();
+      window.addEventListener("keydown", (e) => {
+        const k = e.key.toLowerCase();
+        if (k === "arrowup" || k === "w") sim.keys.up = true;
+        if (k === "arrowdown" || k === "s") sim.keys.down = true;
+        if (k === "arrowleft" || k === "a") sim.keys.left = true;
+        if (k === "arrowright" || k === "d") sim.keys.right = true;
+      });
 
-      ctx.fillStyle = inner;
-      ctx.beginPath();
-      ctx.arc(x, y, PADDLE_R * 0.72, 0, Math.PI * 2);
-      ctx.fill();
+      window.addEventListener("keyup", (e) => {
+        const k = e.key.toLowerCase();
+        if (k === "arrowup" || k === "w") sim.keys.up = false;
+        if (k === "arrowdown" || k === "s") sim.keys.down = false;
+        if (k === "arrowleft" || k === "a") sim.keys.left = false;
+        if (k === "arrowright" || k === "d") sim.keys.right = false;
+      });
 
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.arc(x, y, PADDLE_R * 0.4, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
+      function resizePitchCanvas() {
+        const wrap = document.getElementById("pitchContainer");
+        if (!wrap) return;
+        const availW = Math.max(260, wrap.clientWidth);
+        const availH = Math.max(240, wrap.clientHeight);
+        const targetRatio = WORLD_W / WORLD_H;
 
-    function drawBall(ctx, x, y) {
-      ctx.save();
-      ctx.shadowColor = "rgba(0,0,0,0.65)";
-      ctx.shadowBlur = 14;
-      ctx.shadowOffsetY = 6;
+        let cssW = availW;
+        let cssH = cssW / targetRatio;
+        if (cssH > availH) {
+          cssH = availH;
+          cssW = cssH * targetRatio;
+        }
 
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.arc(x, y, BALL_R, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.strokeStyle = "#0a0a0c";
-      ctx.lineWidth = 4;
-      ctx.stroke();
-
-      ctx.fillStyle = "#0a0a0c";
-      ctx.beginPath();
-      ctx.arc(x, y, BALL_R * 0.36, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // ============================================================================
-    // CONTROLES (TOUCH + MOUSE + TECLADO)
-    // ============================================================================
-    function clampMyPaddle(nx, ny) {
-      const minX = 36 + PADDLE_R;
-      const maxX = FIELD_W - 36 - PADDLE_R;
-      const minY = FIELD_H / 2 + PADDLE_R + 8;
-      const maxY = FIELD_H - 44 - PADDLE_R;
-      engine.myPaddle.x = Math.max(minX, Math.min(maxX, nx));
-      engine.myPaddle.y = Math.max(minY, Math.min(maxY, ny));
-    }
-
-    function setupControls() {
-      engine.canvas = document.getElementById("gameCanvas");
-      engine.ctx = engine.canvas.getContext("2d");
-
-      const movePointer = (cx, cy) => {
-        const rect = engine.canvas.getBoundingClientRect();
-        const nx = ((cx - rect.left) / rect.width) * FIELD_W;
-        const ny = ((cy - rect.top) / rect.height) * FIELD_H;
-        clampMyPaddle(nx, ny);
-      };
-
-      engine.canvas.ondblclick = (e) => {
-        e.preventDefault();
-        clearAnyBrowserSelection();
-      };
-
-      engine.canvas.onpointerdown = (e) => {
-        e.preventDefault();
-        clearAnyBrowserSelection();
-        SoundFX.init();
-        engine.dragging = true;
-        try { engine.canvas.setPointerCapture(e.pointerId); } catch (err) {}
-        movePointer(e.clientX, e.clientY);
-      };
-
-      engine.canvas.onpointermove = (e) => {
-        if (!engine.dragging && e.pointerType === "touch") return;
-        movePointer(e.clientX, e.clientY);
-      };
-
-      engine.canvas.onpointerup = () => {
-        engine.dragging = false;
-      };
-    }
-
-    function applyKeyboardMove(dt) {
-      const spd = 1150 * dt;
-      let nx = engine.myPaddle.x;
-      let ny = engine.myPaddle.y;
-      if (engine.keys.left) nx -= spd;
-      if (engine.keys.right) nx += spd;
-      if (engine.keys.up) ny -= spd;
-      if (engine.keys.down) ny += spd;
-      if (nx !== engine.myPaddle.x || ny !== engine.myPaddle.y) {
-        clampMyPaddle(nx, ny);
-      }
-    }
-
-    window.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") engine.keys.left = true;
-      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") engine.keys.right = true;
-      if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") engine.keys.up = true;
-      if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") engine.keys.down = true;
-    });
-
-    window.addEventListener("keyup", (e) => {
-      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") engine.keys.left = false;
-      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") engine.keys.right = false;
-      if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") engine.keys.up = false;
-      if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") engine.keys.down = false;
-    });
-
-    function resizeCanvas() {
-      const wrapper = document.getElementById("canvasWrapper");
-      const canvas = document.getElementById("gameCanvas");
-      if (!wrapper || !canvas || !state.inMatch) return;
-
-      const availW = wrapper.clientWidth;
-      const availH = Math.max(380, window.innerHeight - 145);
-      const aspect = FIELD_W / FIELD_H;
-
-      let w = availW;
-      let h = w / aspect;
-      if (h > availH) {
-        h = availH;
-        w = h * aspect;
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        canvas.style.width = `${Math.floor(cssW)}px`;
+        canvas.style.height = `${Math.floor(cssH)}px`;
+        canvas.width = Math.max(300, Math.floor(cssW * dpr));
+        canvas.height = Math.max(180, Math.floor(cssH * dpr));
       }
 
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      canvas.width = Math.floor(w * dpr);
-      canvas.height = Math.floor(h * dpr);
-      canvas.style.width = `${Math.floor(w)}px`;
-      canvas.style.height = `${Math.floor(h)}px`;
-    }
+      window.addEventListener("resize", () => {
+        if (state.screen === "match") resizePitchCanvas();
+      });
 
-    window.addEventListener("resize", resizeCanvas);
+      // =====================================================================
+      // DESISTÊNCIA E TELA FINAL DA PARTIDA
+      // =====================================================================
+      document.getElementById("btnForfeitGame").addEventListener("click", () => {
+        if (!state.match || state.match.ended) return;
+        document.getElementById("modalForfeitConfirm").classList.remove("hidden");
+      });
 
-    document.getElementById("btnToggleSound").addEventListener("click", () => {
-      state.soundEnabled = !state.soundEnabled;
-      document.getElementById("btnToggleSound").textContent = state.soundEnabled ? "🔊 Som: ON" : "🔇 Som: OFF";
-    });
+      document.getElementById("btnForfeitNo").addEventListener("click", () => {
+        document.getElementById("modalForfeitConfirm").classList.add("hidden");
+      });
 
-    window.addEventListener("load", () => {
-      updateSettingsUI();
-      initNetwork();
-    });
+      document.getElementById("btnForfeitYes").addEventListener("click", () => {
+        document.getElementById("modalForfeitConfirm").classList.add("hidden");
+        const m = state.match;
+        if (!m || m.ended) return;
+
+        const winnerId = m.role === "p1" ? m.p2Id : m.p1Id;
+        const reason = `${state.myName} desistiu da partida (vitória por W.O.)`;
+
+        publishMessage(`${TOPIC_MATCH_PREFIX}${m.id}`, {
+          kind: "MATCH_END",
+          matchId: m.id,
+          winnerId,
+          reason,
+          p1Score: m.p1Score,
+          p2Score: m.p2Score
+        });
+
+        finishMatch(winnerId, reason);
+      });
+
+      function finishMatch(winnerId, reason) {
+        const m = state.match;
+        if (!m || m.ended) return;
+        m.ended = true;
+
+        if (sim.rafId) cancelAnimationFrame(sim.rafId);
+        if (state.matchTickTimer) {
+          clearInterval(state.matchTickTimer);
+          state.matchTickTimer = null;
+        }
+
+        AudioEngine.playWhistle();
+
+        document.getElementById("endP1Label").textContent = m.p1Name;
+        document.getElementById("endP2Label").textContent = m.p2Name;
+        document.getElementById("endP1Score").textContent = String(m.p1Score);
+        document.getElementById("endP2Score").textContent = String(m.p2Score);
+        document.getElementById("matchEndReason").textContent = reason;
+
+        const emojiEl = document.getElementById("matchEndEmoji");
+        const headingEl = document.getElementById("matchEndHeading");
+
+        if (winnerId === "draw") {
+          emojiEl.textContent = "🤝";
+          headingEl.textContent = "EMPATE!";
+          headingEl.className = "font-display text-2xl sm:text-3xl font-black text-amber-400";
+        } else if (winnerId === state.myId) {
+          emojiEl.textContent = "🏆";
+          headingEl.textContent = "VOCÊ VENCEU!";
+          headingEl.className = "font-display text-2xl sm:text-3xl font-black text-emerald-400";
+        } else {
+          emojiEl.textContent = "🥈";
+          headingEl.textContent = "VOCÊ PERDEU!";
+          headingEl.className = "font-display text-2xl sm:text-3xl font-black text-rose-400";
+        }
+
+        document.getElementById("modalMatchEnd").classList.remove("hidden");
+      }
+
+      document.getElementById("btnPostBackToRoom").addEventListener("click", () => {
+        document.getElementById("modalMatchEnd").classList.add("hidden");
+        state.match = null;
+        setScreen("room");
+        publishMyPresence("available");
+        renderRoomPlayers();
+      });
+
+      document.getElementById("btnPostExitGame").addEventListener("click", () => {
+        document.getElementById("modalMatchEnd").classList.add("hidden");
+        state.match = null;
+        leaveRoomToHome();
+      });
+
+      document.getElementById("btnSoundToggle").addEventListener("click", () => {
+        state.soundOn = !state.soundOn;
+        if (state.soundOn) AudioEngine.ensureCtx();
+        document.getElementById("btnSoundToggle").textContent = state.soundOn ? "🔊 Som: Ligado" : "🔇 Som: Mudo";
+      });
+
+      window.addEventListener("beforeunload", () => {
+        if (state.myName) publishMyLeave();
+      });
+
+      window.addEventListener("load", () => {
+        initNetwork();
+      });
+    })();
   </script>
 </body>
 </html>
