@@ -152,7 +152,7 @@
     </div>
 
     <div class="wl-panel wl-glow w-full max-w-md rounded-3xl p-6 sm:p-8 text-center">
-      <!-- Logo WL com fallback SVG vetorial -->
+      <!-- Logo WL com fallback SVG vetorial em estilo lagarto/gecko preto e laranja -->
       <div class="relative mx-auto w-36 h-36 sm:w-44 sm:h-44 mb-4 flex items-center justify-center">
         <div class="absolute inset-2 rounded-full bg-orange-500/20 blur-xl"></div>
         <img
@@ -287,27 +287,27 @@
   </section>
 
   <!-- ===================================================================== -->
-  <!-- TELA 3: PARTIDA GOL A GOL VERTICAL (GOLS NO TOPO E NA BASE)           -->
+  <!-- TELA 3: PARTIDA GOL A GOL VERTICAL (SEU JOGADOR SEMPRE EMBAIXO)       -->
   <!-- ===================================================================== -->
   <section id="screenMatch" class="hidden flex-1 flex flex-col items-center justify-between p-2 sm:p-4 max-w-xl w-full mx-auto">
     <!-- Barra superior com placar, cronômetro e desistência -->
     <div class="w-full wl-panel rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 flex items-center justify-between gap-2 mb-2">
       <div class="flex items-center gap-1.5 min-w-0 flex-1">
-        <span class="w-2.5 h-2.5 rounded-full bg-orange-500 shrink-0 shadow-[0_0_10px_#ff6b00]"></span>
-        <span id="hudP1Name" class="font-bold text-xs text-orange-300 truncate">Jogador 1</span>
+        <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shrink-0 shadow-[0_0_10px_#38bdf8]"></span>
+        <span id="hudTopName" class="font-bold text-xs text-sky-300 truncate">Adversário</span>
       </div>
 
       <div class="flex items-center gap-2.5 sm:gap-4 px-3 py-1 rounded-xl bg-black/75 border border-orange-500/35 shrink-0">
-        <span id="hudP1Score" class="font-display font-black text-lg sm:text-xl text-orange-400">0</span>
+        <span id="hudTopScore" class="font-display font-black text-lg sm:text-xl text-sky-400">0</span>
         <div class="text-center">
           <div id="hudClock" class="font-display font-black text-xs sm:text-sm text-amber-300 tracking-wider">02:00</div>
           <div class="text-[8px] uppercase tracking-widest text-slate-500 font-bold">TEMPO</div>
         </div>
-        <span id="hudP2Score" class="font-display font-black text-lg sm:text-xl text-sky-400">0</span>
+        <span id="hudBottomScore" class="font-display font-black text-lg sm:text-xl text-orange-400">0</span>
       </div>
 
       <div class="flex items-center justify-end gap-1.5 min-w-0 flex-1">
-        <span id="hudP2Name" class="font-bold text-xs text-sky-300 truncate hidden sm:inline">Jogador 2</span>
+        <span id="hudBottomName" class="font-bold text-xs text-orange-300 truncate hidden sm:inline">Você</span>
         <button
           id="btnForfeitGame"
           type="button"
@@ -331,7 +331,7 @@
           5
         </div>
         <p class="text-xs sm:text-sm text-slate-300 mt-4 max-w-xs">
-          Arraste o dedo no campo (ou use WASD / Setas) para defender seu gol e fazer gols!
+          Seu jogador fica embaixo! Arraste no campo (ou use WASD / Setas) para defender e fazer gols!
         </p>
       </div>
 
@@ -355,7 +355,7 @@
       >
         🔊 Som: Ligado
       </button>
-      <span class="text-right truncate">Arraste no campo ou use WASD / Setas</span>
+      <span class="text-right truncate">Você embaixo • Arraste no campo ou WASD / Setas</span>
     </div>
   </section>
 
@@ -629,7 +629,7 @@
 
       // Tópicos exclusivos da sala única da festa para descoberta instantânea
       // em redes iguais ou distintas (Wi-Fi + 4G/5G)
-      const ROOM_NAMESPACE = "wl-gol-a-gol-festa-2026-v2";
+      const ROOM_NAMESPACE = "wl-gol-a-gol-festa-2026-v3";
       const TOPIC_PRESENCE = `${ROOM_NAMESPACE}/presence`;
       const TOPIC_SIGNAL = `${ROOM_NAMESPACE}/signal`;
       const TOPIC_SETTINGS = `${ROOM_NAMESPACE}/settings`;
@@ -640,11 +640,14 @@
         "wss://broker.hivemq.com:8884/mqtt"
       ];
 
-      const STORAGE_SETTINGS_KEY = "wl_gol_a_gol_settings_v2";
+      const STORAGE_SETTINGS_KEY = "wl_gol_a_gol_settings_v3";
 
-      // Dimensões lógicas do campo VERTICAL de Gol a Gol
-      // Gol 1 (topo): defendido pelo Jogador 1 (P1), marcado pelo Jogador 2 (P2)
-      // Gol 2 (base): defendido pelo Jogador 2 (P2), marcado pelo Jogador 1 (P1)
+      // Dimensões canônicas do campo VERTICAL de Gol a Gol.
+      // Na visão canônica (perspectiva do Jogador 1 / P1):
+      // - Metade superior (y < WORLD_H / 2): lado do P1 (gol no topo em y = WALL_PAD).
+      // - Metade inferior (y > WORLD_H / 2): lado do P2 (gol na base em y = WORLD_H - WALL_PAD).
+      // Para o Jogador 2 (P2), a tela é espelhada verticalmente (Y' = WORLD_H - Y e X' = WORLD_W - X),
+      // assim CADA JOGADOR SEMPRE CONTROLA E VÊ O SEU PRÓPRIO JOGADOR NA PARTE DE BAIXO DA SUA TELA!
       const WORLD_W = 720;
       const WORLD_H = 1200;
       const WALL_PAD = 28;
@@ -707,7 +710,7 @@
       } catch (_) {}
 
       // =====================================================================
-      // BLOQUEIO DE SELEÇÃO E CLIQUE DUPLO
+      // BLOQUEIO TOTAL DE SELEÇÃO E CLIQUE DUPLO
       // =====================================================================
       function clearTextSelection() {
         try {
@@ -914,7 +917,7 @@
           const now = Date.now();
           let changed = false;
           state.players.forEach((p, id) => {
-            if (id !== state.myId && !p.isTest && now - p.lastSeen > 20000) {
+            if (id !== state.myId && !p.isTest && now - p.lastSeen > 22000) {
               state.players.delete(id);
               changed = true;
             }
@@ -931,9 +934,9 @@
           if (state.match.isTestOpponent) return;
           const now = Date.now();
           const silentMs = now - state.lastRemoteMatchPacketAt;
-          if (silentMs > 15000 && now - state.lastDisconnectNoticeAt > 15000) {
+          if (silentMs > 16000 && now - state.lastDisconnectNoticeAt > 16000) {
             state.lastDisconnectNoticeAt = now;
-            showToast("Sem pacotes do adversário há 15s. Mantendo conexão...", "warn");
+            showToast("Sem pacotes do adversário há 16s. Mantendo conexão...", "warn");
           }
         }, 3000);
       }
@@ -1185,7 +1188,7 @@
       function getActiveRoomPlayers() {
         const now = Date.now();
         return Array.from(state.players.values())
-          .filter((p) => p.isTest || p.id === state.myId || now - p.lastSeen < 20000)
+          .filter((p) => p.isTest || p.id === state.myId || now - p.lastSeen < 22000)
           .sort((a, b) => {
             if (a.id === state.myId) return -1;
             if (b.id === state.myId) return 1;
@@ -1630,16 +1633,30 @@
       });
 
       // =====================================================================
-      // JOGO GOL A GOL VERTICAL SINCRONIZADO (BAIXA LATÊNCIA)
+      // JOGO GOL A GOL VERTICAL (SEU JOGADOR SEMPRE NA PARTE DE BAIXO DA TELA)
       // =====================================================================
       const canvas = document.getElementById("pitchCanvas");
       const ctx = canvas.getContext("2d");
+
+      // Coordenadas canônicas do mundo (perspectiva P1):
+      // P1 fica na metade superior (y < WORLD_H / 2), P2 fica na metade inferior (y > WORLD_H / 2).
+      // Funções viewToWorld / worldToView espelham para P2 de modo que na tela de CADA jogador:
+      // - O SEU jogador sempre fica e se move na PARTE DE BAIXO (viewY > WORLD_H / 2).
+      // - O ADVERSÁRIO sempre fica na PARTE DE CIMA (viewY < WORLD_H / 2).
+      function toViewerCoord(wx, wy, isP2Viewer) {
+        if (!isP2Viewer) return { x: wx, y: wy };
+        return { x: WORLD_W - wx, y: WORLD_H - wy };
+      }
+
+      function fromViewerCoord(vx, vy, isP2Viewer) {
+        if (!isP2Viewer) return { x: vx, y: vy };
+        return { x: WORLD_W - vx, y: WORLD_H - vy };
+      }
 
       const sim = {
         rafId: null,
         lastFrameMs: 0,
         lastCountdownLabel: "",
-        // P1 fica na metade superior do campo vertical; P2 na metade inferior
         p1: { x: WORLD_W / 2, y: 230, vx: 0, vy: 0, prevX: WORLD_W / 2, prevY: 230, targetX: WORLD_W / 2, targetY: 230 },
         p2: { x: WORLD_W / 2, y: WORLD_H - 230, vx: 0, vy: 0, prevX: WORLD_W / 2, prevY: WORLD_H - 230, targetX: WORLD_W / 2, targetY: WORLD_H - 230 },
         ball: { x: WORLD_W / 2, y: WORLD_H / 2, vx: 0, vy: 0, targetX: WORLD_W / 2, targetY: WORLD_H / 2 },
@@ -1652,9 +1669,11 @@
         state.lastSeqSent = 0;
         state.lastSeqReceived = 0;
 
+        const isP2 = cfg.role === "p2";
+
         state.match = {
           id: cfg.matchId,
-          role: cfg.role, // "p1" (topo, controla física) ou "p2" (base)
+          role: cfg.role, // "p1" (controla física autoritativa) ou "p2"
           p1Id: cfg.p1Id,
           p1Name: cfg.p1Name,
           p2Id: cfg.p2Id,
@@ -1678,10 +1697,11 @@
         sim.sparks = [];
         sim.lastCountdownLabel = "";
 
-        document.getElementById("hudP1Name").textContent = cfg.p1Name;
-        document.getElementById("hudP2Name").textContent = cfg.p2Name;
-        document.getElementById("hudP1Score").textContent = "0";
-        document.getElementById("hudP2Score").textContent = "0";
+        // HUD: na parte de baixo da tela sempre fica o jogador local; em cima fica o adversário
+        document.getElementById("hudTopName").textContent = isP2 ? cfg.p1Name : cfg.p2Name;
+        document.getElementById("hudBottomName").textContent = isP2 ? cfg.p2Name : cfg.p1Name;
+        document.getElementById("hudTopScore").textContent = "0";
+        document.getElementById("hudBottomScore").textContent = "0";
         document.getElementById("hudClock").textContent = formatClock(cfg.durationSec);
         document.getElementById("goalBannerBox").classList.add("hidden");
         document.getElementById("countdownBox").classList.remove("hidden");
@@ -1691,7 +1711,6 @@
         subscribeMatchTopic(cfg.matchId);
 
         if (state.matchTickTimer) clearInterval(state.matchTickTimer);
-        // Envio rápido para reduzir delay perceptível durante o duelo
         const tickMs = cfg.role === "p1" ? 35 : 40;
         state.matchTickTimer = setInterval(() => {
           sendMatchSyncPacket();
@@ -1744,7 +1763,6 @@
         const m = state.match;
         if (!m || m.ended || msg.matchId !== m.id || msg.senderId === state.myId) return;
 
-        // Descarta pacotes atrasados fora de ordem para evitar "efeito elástico" / delay
         if (typeof msg.seq === "number" && msg.seq <= state.lastSeqReceived && msg.kind !== "GOAL_EVENT" && msg.kind !== "MATCH_END") {
           return;
         }
@@ -1770,7 +1788,6 @@
             sim.ball.targetY = msg.ball.y;
             sim.ball.vx = msg.ball.vx;
             sim.ball.vy = msg.ball.vy;
-            // Se a bola saltou muito (ex: rebote rápido ou saída de bola), alinha direto sem arrasto
             if (jumpDist > 130) {
               sim.ball.x = msg.ball.x;
               sim.ball.y = msg.ball.y;
@@ -1808,14 +1825,16 @@
 
       function updateMatchHudScores() {
         if (!state.match) return;
-        document.getElementById("hudP1Score").textContent = String(state.match.p1Score);
-        document.getElementById("hudP2Score").textContent = String(state.match.p2Score);
+        const isP2 = state.match.role === "p2";
+        // Embaixo fica o jogador local; em cima fica o adversário
+        document.getElementById("hudTopScore").textContent = String(isP2 ? state.match.p1Score : state.match.p2Score);
+        document.getElementById("hudBottomScore").textContent = String(isP2 ? state.match.p2Score : state.match.p1Score);
       }
 
       function triggerGoalCelebration(scorerName) {
         AudioEngine.playGoalCheer();
-        addSparks(WORLD_W / 2, WORLD_H / 2, "#ff6b00", 42);
-        addSparks(WORLD_W / 2, WORLD_H / 2, "#fbbf24", 24);
+        addSparks(WORLD_W / 2, WORLD_H / 2, "#ff6b00", 44);
+        addSparks(WORLD_W / 2, WORLD_H / 2, "#fbbf24", 26);
         const banner = document.getElementById("goalBannerBox");
         document.getElementById("goalBannerScorer").textContent = `Gol de ${scorerName}!`;
         banner.classList.remove("hidden");
@@ -1844,10 +1863,29 @@
         return Math.max(min, Math.min(max, val));
       }
 
+      // Aplica deslocamento na perspectiva da tela do jogador (onde o jogador local está SEMPRE embaixo):
+      // - Se o jogador local é P1, sua tela já está alinhada ao mundo canônico (baixo = y maior).
+      // - Se o jogador local é P2, na sua tela "subir" (vy < 0) aproxima do meio do campo (y canônico diminui)
+      //   e "ir para a direita" (vx > 0) diminui x canônico.
+      function applyViewDeltaToLocalPlayer(viewDx, viewDy) {
+        const m = state.match;
+        if (!m || m.ended) return;
+
+        if (m.role === "p1") {
+          sim.p1.x = clampCoord(sim.p1.x + viewDx, WALL_PAD + PLAYER_RADIUS, WORLD_W - WALL_PAD - PLAYER_RADIUS);
+          sim.p1.y = clampCoord(sim.p1.y + viewDy, WALL_PAD + PLAYER_RADIUS, WORLD_H / 2 - PLAYER_RADIUS - 8);
+        } else {
+          const worldDx = -viewDx;
+          const worldDy = -viewDy;
+          sim.p2.x = clampCoord(sim.p2.x + worldDx, WALL_PAD + PLAYER_RADIUS, WORLD_W - WALL_PAD - PLAYER_RADIUS);
+          sim.p2.y = clampCoord(sim.p2.y + worldDy, WORLD_H / 2 + PLAYER_RADIUS + 8, WORLD_H - WALL_PAD - PLAYER_RADIUS);
+        }
+      }
+
       function moveLocalPlayerByKeys(dt) {
         const m = state.match;
         if (!m || m.ended) return;
-        const speed = 1140 * dt;
+        const speed = 1180 * dt;
         let dx = 0;
         let dy = 0;
         if (sim.keys.left) dx -= speed;
@@ -1855,14 +1893,7 @@
         if (sim.keys.up) dy -= speed;
         if (sim.keys.down) dy += speed;
         if (dx === 0 && dy === 0) return;
-
-        if (m.role === "p1") {
-          sim.p1.x = clampCoord(sim.p1.x + dx, WALL_PAD + PLAYER_RADIUS, WORLD_W - WALL_PAD - PLAYER_RADIUS);
-          sim.p1.y = clampCoord(sim.p1.y + dy, WALL_PAD + PLAYER_RADIUS, WORLD_H / 2 - PLAYER_RADIUS - 8);
-        } else {
-          sim.p2.x = clampCoord(sim.p2.x + dx, WALL_PAD + PLAYER_RADIUS, WORLD_W - WALL_PAD - PLAYER_RADIUS);
-          sim.p2.y = clampCoord(sim.p2.y + dy, WORLD_H / 2 + PLAYER_RADIUS + 8, WORLD_H - WALL_PAD - PLAYER_RADIUS);
-        }
+        applyViewDeltaToLocalPlayer(dx, dy);
       }
 
       function stepMatchFrame(nowMs) {
@@ -1939,22 +1970,21 @@
           if (m.isTestOpponent && msUntilStart <= 0) {
             updateTestBotPaddle(dt);
           } else {
-            sim.p2.x += (sim.p2.targetX - sim.p2.x) * Math.min(1, dt * 32);
-            sim.p2.y += (sim.p2.targetY - sim.p2.y) * Math.min(1, dt * 32);
+            sim.p2.x += (sim.p2.targetX - sim.p2.x) * Math.min(1, dt * 34);
+            sim.p2.y += (sim.p2.targetY - sim.p2.y) * Math.min(1, dt * 34);
           }
 
           if (msUntilStart <= 0 && Date.now() >= m.goalCooldownUntil) {
             updateAuthoritativeBallPhysics(dt);
           }
         } else {
-          // Jogador p2 recebe posição de p1 e previsão + correção rápida da bola
-          sim.p1.x += (sim.p1.targetX - sim.p1.x) * Math.min(1, dt * 32);
-          sim.p1.y += (sim.p1.targetY - sim.p1.y) * Math.min(1, dt * 32);
+          sim.p1.x += (sim.p1.targetX - sim.p1.x) * Math.min(1, dt * 34);
+          sim.p1.y += (sim.p1.targetY - sim.p1.y) * Math.min(1, dt * 34);
 
           sim.ball.x += sim.ball.vx * dt;
           sim.ball.y += sim.ball.vy * dt;
-          sim.ball.x += (sim.ball.targetX - sim.ball.x) * Math.min(1, dt * 26);
-          sim.ball.y += (sim.ball.targetY - sim.ball.y) * Math.min(1, dt * 26);
+          sim.ball.x += (sim.ball.targetX - sim.ball.x) * Math.min(1, dt * 28);
+          sim.ball.y += (sim.ball.targetY - sim.ball.y) * Math.min(1, dt * 28);
         }
 
         updateSparks(dt);
@@ -1962,10 +1992,9 @@
         sim.rafId = requestAnimationFrame(stepMatchFrame);
       }
 
-      // Saída de bola na vertical (dirY: -1 para cima, +1 para baixo)
       function launchKickoffBall(dirY) {
         const angleSpread = (Math.random() * 0.65 - 0.325);
-        const speed = 820;
+        const speed = 860;
         sim.ball.x = WORLD_W / 2;
         sim.ball.y = WORLD_H / 2;
         sim.ball.targetX = WORLD_W / 2;
@@ -1986,8 +2015,8 @@
           desiredX = clampCoord(sim.ball.x * 0.75 + (WORLD_W / 2) * 0.25, WORLD_W / 2 - GOAL_WIDTH * 0.48, WORLD_W / 2 + GOAL_WIDTH * 0.48);
         }
 
-        sim.p2.x += (desiredX - sim.p2.x) * Math.min(1, dt * 8.2);
-        sim.p2.y += (desiredY - sim.p2.y) * Math.min(1, dt * 8.2);
+        sim.p2.x += (desiredX - sim.p2.x) * Math.min(1, dt * 8.4);
+        sim.p2.y += (desiredY - sim.p2.y) * Math.min(1, dt * 8.4);
       }
 
       function updateAuthoritativeBallPhysics(dt) {
@@ -1995,20 +2024,18 @@
         b.x += b.vx * dt;
         b.y += b.vy * dt;
 
-        // Atrito leve para manter disputas rápidas e acirradas
-        const friction = Math.pow(0.9968, dt * 60);
+        // Atrito leve para disputas rápidas e acirradas
+        const friction = Math.pow(0.997, dt * 60);
         b.vx *= friction;
         b.vy *= friction;
 
-        // Piso mínimo de velocidade para partidas intensas
         const currentSpeed = Math.hypot(b.vx, b.vy);
-        if (currentSpeed > 15 && currentSpeed < 520) {
-          const ratio = 520 / currentSpeed;
+        if (currentSpeed > 15 && currentSpeed < 560) {
+          const ratio = 560 / currentSpeed;
           b.vx *= ratio;
           b.vy *= ratio;
         }
 
-        // Laterais esquerda e direita do campo vertical
         if (b.x - BALL_RADIUS < WALL_PAD) {
           b.x = WALL_PAD + BALL_RADIUS;
           b.vx = Math.abs(b.vx) * 0.99;
@@ -2025,7 +2052,7 @@
         const goalRight = (WORLD_W + GOAL_WIDTH) / 2;
         const insideGoalMouth = b.x - BALL_RADIUS * 0.42 > goalLeft && b.x + BALL_RADIUS * 0.42 < goalRight;
 
-        // Linha do topo (Gol do Jogador 2)
+        // Linha do topo canônica (Gol do P2)
         if (b.y - BALL_RADIUS < WALL_PAD) {
           if (insideGoalMouth) {
             registerGoal("p2");
@@ -2038,7 +2065,7 @@
           }
         }
 
-        // Linha da base (Gol do Jogador 1)
+        // Linha da base canônica (Gol do P1)
         if (b.y + BALL_RADIUS > WORLD_H - WALL_PAD) {
           if (insideGoalMouth) {
             registerGoal("p1");
@@ -2051,24 +2078,22 @@
           }
         }
 
-        // Colisão com os jogadores/rebatedores
         resolvePaddleCollision(sim.p1, b, "#ff6b00");
         resolvePaddleCollision(sim.p2, b, "#38bdf8");
 
-        // Evita bola presa em cantos
+        // Prevenção de bola presa nos cantos
         const speedAfter = Math.hypot(b.vx, b.vy);
         const nearCorner = (b.x < WALL_PAD + BALL_RADIUS + 18 || b.x > WORLD_W - WALL_PAD - BALL_RADIUS - 18) &&
                            (b.y < WALL_PAD + BALL_RADIUS + 18 || b.y > WORLD_H - WALL_PAD - BALL_RADIUS - 18);
-        if (nearCorner && speedAfter < 560) {
+        if (nearCorner && speedAfter < 600) {
           const toCenterX = WORLD_W / 2 - b.x;
           const toCenterY = WORLD_H / 2 - b.y;
           const len = Math.hypot(toCenterX, toCenterY) || 1;
-          b.vx = (toCenterX / len) * 740;
-          b.vy = (toCenterY / len) * 740;
+          b.vx = (toCenterX / len) * 780;
+          b.vy = (toCenterY / len) * 780;
         }
 
-        // Limite superior dinâmico para disputas rápidas
-        const maxSpeed = 2400;
+        const maxSpeed = 2450;
         if (speedAfter > maxSpeed) {
           b.vx = (b.vx / speedAfter) * maxSpeed;
           b.vy = (b.vy / speedAfter) * maxSpeed;
@@ -2095,19 +2120,19 @@
           const sepVel = relVx * nx + relVy * ny;
 
           if (sepVel < 0) {
-            const impulse = -2.18 * sepVel;
+            const impulse = -2.2 * sepVel;
             ball.vx += impulse * nx + pvx * 0.55;
             ball.vy += impulse * ny + pvy * 0.55;
 
             const paddleSpeed = Math.hypot(pvx, pvy);
-            const minKickSpeed = 920 + Math.min(700, paddleSpeed * 0.35);
+            const minKickSpeed = 960 + Math.min(720, paddleSpeed * 0.35);
             const curSpd = Math.hypot(ball.vx, ball.vy);
             if (curSpd < minKickSpeed) {
               ball.vx = nx * minKickSpeed;
               ball.vy = ny * minKickSpeed;
             }
 
-            AudioEngine.playKick(minKickSpeed / 920);
+            AudioEngine.playKick(minKickSpeed / 960);
             addSparks(ball.x, ball.y, sparkColor, 12);
           }
         }
@@ -2157,6 +2182,7 @@
       }
 
       function drawVerticalPitchScene() {
+        const isP2Viewer = Boolean(state.match && state.match.role === "p2");
         const sx = canvas.width / WORLD_W;
         const sy = canvas.height / WORLD_H;
 
@@ -2199,36 +2225,41 @@
 
         const goalLeft = (WORLD_W - GOAL_WIDTH) / 2;
 
-        // Gol superior (defendido por P1 - Laranja)
-        ctx.fillStyle = "rgba(255, 107, 0, 0.24)";
+        // Gol superior (gol do adversário na visão do jogador local)
+        ctx.fillStyle = "rgba(56, 189, 248, 0.22)";
         ctx.fillRect(goalLeft, WALL_PAD - GOAL_DEPTH, GOAL_WIDTH, GOAL_DEPTH);
-        ctx.strokeStyle = "#ff6b00";
+        ctx.strokeStyle = "#38bdf8";
         ctx.lineWidth = 7;
         ctx.strokeRect(goalLeft, WALL_PAD - GOAL_DEPTH, GOAL_WIDTH, GOAL_DEPTH);
 
-        // Gol inferior (defendido por P2 - Azul)
-        ctx.fillStyle = "rgba(56, 189, 248, 0.24)";
+        // Gol inferior (seu gol na parte de baixo da tela)
+        ctx.fillStyle = "rgba(255, 107, 0, 0.24)";
         ctx.fillRect(goalLeft, WORLD_H - WALL_PAD, GOAL_WIDTH, GOAL_DEPTH);
-        ctx.strokeStyle = "#38bdf8";
+        ctx.strokeStyle = "#ff6b00";
         ctx.lineWidth = 7;
         ctx.strokeRect(goalLeft, WORLD_H - WALL_PAD, GOAL_WIDTH, GOAL_DEPTH);
 
-        // Faíscas / partículas
+        // Faíscas / partículas na perspectiva de quem está vendo
         sim.sparks.forEach((s) => {
+          const vp = toViewerCoord(s.x, s.y, isP2Viewer);
           ctx.globalAlpha = Math.max(0, s.life / s.maxLife);
           ctx.fillStyle = s.color;
           ctx.beginPath();
-          ctx.arc(s.x, s.y, 7, 0, Math.PI * 2);
+          ctx.arc(vp.x, vp.y, 7, 0, Math.PI * 2);
           ctx.fill();
         });
         ctx.globalAlpha = 1;
 
-        // Jogador 1 (Topo - Laranja) e Jogador 2 (Base - Azul)
-        drawPlayerToken(sim.p1.x, sim.p1.y, "#c2410c", "#ff7b00", "P1");
-        drawPlayerToken(sim.p2.x, sim.p2.y, "#0369a1", "#38bdf8", "P2");
+        // Jogador local sempre embaixo (Laranja - "VOCÊ") e adversário sempre em cima (Azul - "ADV")
+        const localWorld = isP2Viewer ? sim.p2 : sim.p1;
+        const oppWorld = isP2Viewer ? sim.p1 : sim.p2;
+        const localView = toViewerCoord(localWorld.x, localWorld.y, isP2Viewer);
+        const oppView = toViewerCoord(oppWorld.x, oppWorld.y, isP2Viewer);
+        const ballView = toViewerCoord(sim.ball.x, sim.ball.y, isP2Viewer);
 
-        // Bola
-        drawBallToken(sim.ball.x, sim.ball.y);
+        drawPlayerToken(oppView.x, oppView.y, "#0369a1", "#38bdf8", "ADV");
+        drawPlayerToken(localView.x, localView.y, "#c2410c", "#ff7b00", "VOCÊ");
+        drawBallToken(ballView.x, ballView.y);
 
         ctx.restore();
       }
@@ -2256,7 +2287,7 @@
         ctx.stroke();
 
         ctx.fillStyle = "#ffffff";
-        ctx.font = "900 15px Orbitron, sans-serif";
+        ctx.font = "900 13px Orbitron, sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(tag, x, y + 1);
@@ -2285,22 +2316,28 @@
         ctx.restore();
       }
 
-      // Controles por toque/ponteiro e teclado no campo vertical
-      function applyPointerToMySide(clientX, clientY) {
+      // Posiciona diretamente o jogador local (que está sempre na parte de baixo da tela)
+      // onde o dedo/cursor toca ou arrasta na metade inferior da tela.
+      function applyPointerToMyBottomSide(clientX, clientY) {
         const m = state.match;
         if (!m || m.ended) return;
         const rect = canvas.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
 
-        const wx = ((clientX - rect.left) / rect.width) * WORLD_W;
-        const wy = ((clientY - rect.top) / rect.height) * WORLD_H;
+        const isP2Viewer = m.role === "p2";
+        const vx = ((clientX - rect.left) / rect.width) * WORLD_W;
+        const vy = ((clientY - rect.top) / rect.height) * WORLD_H;
 
+        const clampedVx = clampCoord(vx, WALL_PAD + PLAYER_RADIUS, WORLD_W - WALL_PAD - PLAYER_RADIUS);
+        const clampedVy = clampCoord(vy, WORLD_H / 2 + PLAYER_RADIUS + 8, WORLD_H - WALL_PAD - PLAYER_RADIUS);
+
+        const worldPos = fromViewerCoord(clampedVx, clampedVy, isP2Viewer);
         if (m.role === "p1") {
-          sim.p1.x = clampCoord(wx, WALL_PAD + PLAYER_RADIUS, WORLD_W - WALL_PAD - PLAYER_RADIUS);
-          sim.p1.y = clampCoord(wy, WALL_PAD + PLAYER_RADIUS, WORLD_H / 2 - PLAYER_RADIUS - 8);
+          sim.p1.x = clampCoord(worldPos.x, WALL_PAD + PLAYER_RADIUS, WORLD_W - WALL_PAD - PLAYER_RADIUS);
+          sim.p1.y = clampCoord(worldPos.y, WALL_PAD + PLAYER_RADIUS, WORLD_H / 2 - PLAYER_RADIUS - 8);
         } else {
-          sim.p2.x = clampCoord(wx, WALL_PAD + PLAYER_RADIUS, WORLD_W - WALL_PAD - PLAYER_RADIUS);
-          sim.p2.y = clampCoord(wy, WORLD_H / 2 + PLAYER_RADIUS + 8, WORLD_H - WALL_PAD - PLAYER_RADIUS);
+          sim.p2.x = clampCoord(worldPos.x, WALL_PAD + PLAYER_RADIUS, WORLD_W - WALL_PAD - PLAYER_RADIUS);
+          sim.p2.y = clampCoord(worldPos.y, WORLD_H / 2 + PLAYER_RADIUS + 8, WORLD_H - WALL_PAD - PLAYER_RADIUS);
         }
       }
 
@@ -2310,12 +2347,12 @@
         AudioEngine.ensureCtx();
         sim.pointerDragging = true;
         try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
-        applyPointerToMySide(e.clientX, e.clientY);
+        applyPointerToMyBottomSide(e.clientX, e.clientY);
       });
 
       canvas.addEventListener("pointermove", (e) => {
         if (!sim.pointerDragging && e.pointerType === "touch") return;
-        applyPointerToMySide(e.clientX, e.clientY);
+        applyPointerToMyBottomSide(e.clientX, e.clientY);
       });
 
       canvas.addEventListener("pointerup", () => {
@@ -2347,7 +2384,6 @@
         if (!wrap) return;
         const availW = Math.max(220, wrap.clientWidth);
         const availH = Math.max(320, wrap.clientHeight);
-        // Proporção vertical (720x1200 -> 0.6)
         const targetRatio = WORLD_W / WORLD_H;
 
         let cssH = availH;
