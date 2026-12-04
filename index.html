@@ -470,7 +470,16 @@
       function writeMatchState(force){
         if(!FB.db||!currentMatchId||!G.isHost) return; const now=performance.now(); if(!force&&now-G.lastWrite<50) return; G.lastWrite=now;
         const m=G.match||{}; const scoreHost=G.scoreMe, scoreGuest=G.scoreOpp; // host: me=host
-        FB.matchesRef.child(currentMatchId).update({ball:{x:Math.round(G.ball.x),y:Math.round(G.ball.y),vx:Math.round(G.ball.vx),vy:Math.round(G.ball.vy)},hostPos:{x:Math.round(G.me.x),y:Math.round(G.me.y)},guestPos:{x:Math.round(G.opp.x),y:Math.round(G.opp.y)},scoreHost,scoreGuest,timeLeft:Math.round(G.timeLeft*10)/10});
+        // guestPos SÓ é escrita pelo host durante a saída (serve), para o
+        // convidado reiniciar na posição inicial após gol/início (o snap dele
+        // usa esse valor). Durante a partida, SÓ o convidado escreve guestPos
+        // (writeGuestPos): se o host reescrevesse a cada 50 ms com a cópia
+        // atrasada dele, apagaria as posições novas do convidado — o
+        // adversário ficava parado na tela do host e a bola passava por
+        // dentro dele, porque a física usa G.opp.
+        const upd={ball:{x:Math.round(G.ball.x),y:Math.round(G.ball.y),vx:Math.round(G.ball.vx),vy:Math.round(G.ball.vy)},hostPos:{x:Math.round(G.me.x),y:Math.round(G.me.y)},scoreHost,scoreGuest,timeLeft:Math.round(G.timeLeft*10)/10};
+        if(now<G.serveAt) upd.guestPos={x:Math.round(G.opp.x),y:Math.round(G.opp.y)};
+        FB.matchesRef.child(currentMatchId).update(upd);
       }
       function writeGuestPos(){
         if(!FB.db||!currentMatchId||G.isHost) return; const now=performance.now(); if(now-G.lastGuestWrite<40) return; G.lastGuestWrite=now;
