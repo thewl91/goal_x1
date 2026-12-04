@@ -365,9 +365,9 @@
 
       /* ================= JOGO ================= */
       const cv=$("field"),ctx=cv.getContext("2d"); const W=720,H=960,M=30;
-      const G={running:false,raf:0,last:0,timeLeft:120,celebrateUntil:0,serveAt:0,serveDir:1,scoreMe:0,scoreOpp:0,ball:{x:W/2,y:H/2,vx:0,vy:0,r:15,trail:[]},me:{x:W/2,y:H-175,tx:W/2,ty:H-175,vx:0,vy:0,r:30},opp:{x:W/2,y:175,tx:W/2,ty:175,vx:0,vy:0,r:30},keys:{},isHost:true,mode:"demo",lastWrite:0,lastGuestWrite:0,match:null,finishedHandled:false};
+      const G={running:false,raf:0,last:0,timeLeft:120,celebrateUntil:0,serveAt:0,serveDir:1,scoreMe:0,scoreOpp:0,ball:{x:W/2,y:H/2,vx:0,vy:0,r:15,trail:[]},me:{x:W/2,y:H-175,tx:W/2,ty:H-175,vx:0,vy:0,r:30},opp:{x:W/2,y:175,tx:W/2,ty:175,vx:0,vy:0,r:30,rx:W/2,ry:175,rvx:0,rvy:0,rxAt:0,rxT:0,rtx:W/2,rty:175,rtvx:0,rtvy:0},keys:{},isHost:true,mode:"demo",lastWrite:0,lastGuestWrite:0,lastGuestTx:0,lastGuestTy:0,match:null,finishedHandled:false};
       const goalHalf=()=> (240*settings.goalSize)/2;
-      function resetPositions(d){ G.me.x=G.me.tx=W/2; G.me.y=G.me.ty= G.isHost? H-175:175; G.me.vx=G.me.vy=0; G.opp.x=G.opp.tx=W/2; G.opp.y=G.opp.ty= G.isHost?175:H-175; G.opp.vx=G.opp.vy=0; G.ball.x=W/2; G.ball.y=H/2; G.ball.vx=0; G.ball.vy=0; G.ball.trail=[]; G.serveDir=d; G.serveAt=performance.now()+500; }
+      function resetPositions(d){ G.me.x=G.me.tx=W/2; G.me.y=G.me.ty= G.isHost? H-175:175; G.me.vx=G.me.vy=0; G.opp.x=G.opp.tx=W/2; G.opp.y=G.opp.ty= G.isHost?175:H-175; G.opp.vx=G.opp.vy=0; G.opp.rx=G.opp.x; G.opp.ry=G.opp.y; G.opp.rvx=G.opp.rvy=0; G.opp.rxAt=0; G.opp.rxT=0; G.opp.rtx=G.opp.x; G.opp.rty=G.opp.y; G.opp.rtvx=G.opp.rtvy=0; G.ball.x=W/2; G.ball.y=H/2; G.ball.vx=0; G.ball.vy=0; G.ball.trail=[]; G.serveDir=d; G.serveAt=performance.now()+500; }
       function myHalfTop(){ return !G.isHost; } // guest defende o topo no modo online; na demo, me é sempre embaixo
       // Espelho do convidado: nas coordenadas do host o convidado defende o
       // gol de cima, mas na TELA dele tudo aparece espelhado — ele sempre se
@@ -410,7 +410,7 @@
           if(m.state==="finished"&&!G.finishedHandled){ G.finishedHandled=true; handleOnlineFinished(m); }
           // guest: atualiza render a partir do snapshot
           if(!G.isHost&&m.ball){ G.ball.x=m.ball.x; G.ball.y=m.ball.y; G.ball.vx=m.ball.vx||0; G.ball.vy=m.ball.vy||0; }
-          if(m.hostPos&&m.guestPos){ if(G.isHost){ G.opp.x=m.guestPos.x; G.opp.y=m.guestPos.y; G.opp.tx=m.guestPos.x; G.opp.ty=m.guestPos.y; } else { G.opp.x=m.hostPos.x; G.opp.y=m.hostPos.y; G.opp.tx=m.hostPos.x; G.opp.ty=m.hostPos.y; if(guestShouldSnap(m)){ G.me.x=m.guestPos.x; G.me.y=m.guestPos.y; G.me.tx=m.guestPos.x; G.me.ty=m.guestPos.y; } } }
+          if(m.hostPos&&m.guestPos){ if(G.isHost){ G.opp.x=m.guestPos.x; G.opp.y=m.guestPos.y; G.opp.tx=m.guestPos.x; G.opp.ty=m.guestPos.y; G.opp.rx=m.guestPos.x; G.opp.ry=m.guestPos.y; G.opp.rvx=m.guestPos.vx||0; G.opp.rvy=m.guestPos.vy||0; G.opp.rxAt=performance.now(); G.opp.rxT=m.guestPos.t||0; G.opp.rtx=(typeof m.guestPos.tx==='number')?m.guestPos.tx:m.guestPos.x; G.opp.rty=(typeof m.guestPos.ty==='number')?m.guestPos.ty:m.guestPos.y; G.opp.rtvx=m.guestPos.tvx||0; G.opp.rtvy=m.guestPos.tvy||0; } else { G.opp.x=m.hostPos.x; G.opp.y=m.hostPos.y; G.opp.tx=m.hostPos.x; G.opp.ty=m.hostPos.y; if(guestShouldSnap(m)){ G.me.x=m.guestPos.x; G.me.y=m.guestPos.y; G.me.tx=m.guestPos.x; G.me.ty=m.guestPos.y; } } }
           // placar/tempo vindos do host
           const myScore= G.isHost? (m.scoreHost||0):(m.scoreGuest||0); const opScore= G.isHost? (m.scoreGuest||0):(m.scoreHost||0);
           if(G.scoreMe!==myScore||G.scoreOpp!==opScore){ const wasMe=G.scoreMe, wasOpp=G.scoreOpp; G.scoreMe=myScore; G.scoreOpp=opScore; if(appState==="playing"&&(myScore>wasMe||opScore>wasOpp)) flashGoal(myScore>wasMe); }
@@ -448,7 +448,63 @@
       function clampPaddle(p,top){ p.x=Math.max(M+p.r,Math.min(W-M-p.r,p.x)); if(top) p.y=Math.max(M+p.r,Math.min(H/2-46,p.y)); else p.y=Math.max(H/2+46,Math.min(H-M-p.r,p.y)); p.tx=Math.max(M+p.r,Math.min(W-M-p.r,p.tx)); p.ty= top? Math.max(M+p.r,Math.min(H/2-46,p.ty)) : Math.max(H/2+46,Math.min(H-M-p.r,p.ty)); }
       function aiControl(dt,now){ const d={speed:580,chase:.085,err:34}; const b=G.ball,o=G.opp; let tx,ty; const coming=b.vy<-40||b.y<H*.55; if(coming){ let px=b.x; if(b.vy<-60){const t=(b.y-o.y)/Math.abs(b.vy); px=b.x+b.vx*Math.min(t,1.1);} tx=px+Math.sin(now/210)*d.err*.5; ty=Math.max(M+o.r+4,Math.min(b.y-6,H/2-60)); } else { tx=W/2+Math.sin(now/900)*90; ty=175; } o.tx+=(tx-o.tx)*Math.min(1,d.chase*dt*60); o.ty+=(ty-o.ty)*Math.min(1,d.chase*dt*60); movePaddle(o,dt,d.speed); clampPaddle(o,true); }
       function keyboardControl(dt){ const sp=780*dt,k=G.keys,fl=viewFlip(); if(k["arrowleft"]||k["a"])G.me.tx-=sp; if(k["arrowright"]||k["d"])G.me.tx+=sp; if(k["arrowup"]||k["w"])G.me.ty+= fl? sp : -sp; if(k["arrowdown"]||k["s"])G.me.ty+= fl? -sp : sp; }
-      function hitPaddle(p){ const b=G.ball; const dx=b.x-p.x,dy=b.y-p.y; const dist=Math.hypot(dx,dy),min=b.r+p.r; if(dist===0||dist>=min)return; const nx=dx/dist,ny=dy/dist; b.x=p.x+nx*min; b.y=p.y+ny*min; const dot=b.vx*nx+b.vy*ny; b.vx-=2*dot*nx; b.vy-=2*dot*ny; b.vx+=p.vx*.55; b.vy+=p.vy*.55; let sp=Math.hypot(b.vx,b.vy); const base=500*settings.ballSpeed,cap=1220*settings.ballSpeed; sp=Math.min(cap,Math.max(base,sp*1.04)); const cur=Math.hypot(b.vx,b.vy)||1; b.vx=b.vx/cur*sp; b.vy=b.vy/cur*sp; sndBounce(); }
+      // Posição do adversário prevista para a FÍSICA (só host, só online): a
+      // posição do convidado chega com ~150-250 ms de atraso e ele se move a
+      // até 1800 u/s — sem prever, a bola passa por dentro dele na tela
+      // dele. Prevê com a velocidade que o convidado envia junto e limita
+      // o avanço a 0,25 s, dentro da metade do convidado. Só a colisão usa
+      // a previsão; o desenho continua na posição recebida.
+      function oppHitPos(){ const o=G.opp; if(G.mode!=="online"||!G.isHost||!o.rxAt) return o; let lead;
+        // idade REAL da amostra: o convidado carimba cada posição com o
+        // relógio do servidor (serverNow), então a idade já inclui a viagem
+        // pela rede.
+        if(o.rxT){ const ageS=(serverNow()-o.rxT)/1000; if(ageS>0.5) return o; lead=Math.min(Math.max(ageS,0),0.30); }
+        else { const age=(performance.now()-o.rxAt)/1000; if(age>0.5) return o; lead=Math.min(age+0.06,0.25); }
+        if(lead<=0) return o;
+        // o convidado anda em direção ao alvo (tx,ty) que ele envia junto
+        // — simula esse movimento a partir da última posição recebida e PARA
+        // NO ALVO. A velocidade é a medida na amostra (não 1800 fixo): o
+        // convidado dispara e para de repente, e simular a 1800 sempre
+        // passava centenas de unidades do ponto real; sem alvo (cliente
+        // antigo), prevê só pela velocidade.
+        const tx=(typeof o.rtx==='number')?o.rtx:o.rx, ty=(typeof o.rty==='number')?o.rty:o.ry;
+        const dx=tx-o.rx, dy=ty-o.ry, d=Math.hypot(dx,dy);
+        let px=o.rx, py=o.ry;
+        const spd=Math.min(1800,Math.hypot(o.rvx||0,o.rvy||0));
+        if(d>1&&spd>0){ const s2=Math.min(1,spd*lead/d); px=o.rx+dx*s2; py=o.ry+dy*s2; }
+        else if(d<=1&&(typeof o.rtx!=='number')&&(o.rvx||o.rvy)){ px=o.rx+(o.rvx||0)*lead; py=o.ry+(o.rvy||0)*lead; }
+        return {x:Math.max(M+o.r,Math.min(W-M-o.r,px)),y:Math.max(M+o.r,Math.min(H/2-46,py)),r:o.r,vx:o.rvx||0,vy:o.rvy||0}; }
+      function hitPaddle(p,ox,oy,bonus){ const b=G.ball; const min=b.r+p.r+6+(bonus||0); // +6 de perdão; bônus p/ o adversário remoto (o lag de ~200ms erra a posição dele em dezenas de unidades)
+        // normal de contato (nx,ny): pela posição atual, ou pelo PONTO DE
+        // ENTRADA do trajeto da bola neste substep (colisão varrida — a bola
+        // não atravessa; o ponto de maior aproximação não serve, porque num
+        // golpe de frente ele cai no centro e a normal some)
+        let nx,ny;
+        const dx=b.x-p.x,dy=b.y-p.y,dist=Math.hypot(dx,dy);
+        if(dist<min){
+          if(dist===0){ const sp=Math.hypot(b.vx,b.vy)||1; nx=-b.vx/sp; ny=-b.vy/sp; }
+          else { nx=dx/dist; ny=dy/dist; }
+        } else if(ox!==undefined&&oy!==undefined){
+          const sx=b.x-ox,sy=b.y-oy,a=sx*sx+sy*sy;
+          if(a>0){
+            const fx=ox-p.x,fy=oy-p.y;
+            const bb=2*(fx*sx+fy*sy),cc=fx*fx+fy*fy-min*min;
+            if(cc<0){ // começou o substep dentro do círculo
+              if(fx===0&&fy===0){ const sp=Math.hypot(b.vx,b.vy)||1; nx=-b.vx/sp; ny=-b.vy/sp; }
+              else { const fd=Math.hypot(fx,fy); nx=fx/fd; ny=fy/fd; }
+              b.x=ox; b.y=oy;
+            } else {
+              const disc=bb*bb-4*a*cc;
+              if(disc>=0){ const t=(-bb-Math.sqrt(disc))/(2*a);
+                if(t>=0&&t<=1){ const qx=ox+sx*t,qy=oy+sy*t; nx=(qx-p.x)/min; ny=(qy-p.y)/min; b.x=qx; b.y=qy; }
+              }
+            }
+          }
+        }
+        if(nx===undefined) return;
+        const approaching=b.vx*nx+b.vy*ny;
+        if(approaching>=0){ b.x=p.x+nx*min; b.y=p.y+ny*min; return; } // sobreposição sem aproximação: só empurra para fora
+        b.x=p.x+nx*min; b.y=p.y+ny*min; const dot=b.vx*nx+b.vy*ny; b.vx-=2*dot*nx; b.vy-=2*dot*ny; b.vx+=p.vx*.55; b.vy+=p.vy*.55; let sp=Math.hypot(b.vx,b.vy); const base=500*settings.ballSpeed,cap=1220*settings.ballSpeed; sp=Math.min(cap,Math.max(base,sp*1.04)); const cur=Math.hypot(b.vx,b.vy)||1; b.vx=b.vx/cur*sp; b.vy=b.vy/cur*sp; sndBounce(); }
       function flashGoal(byMe){ sndGoal(); $("goal-flash-who").textContent= byMe? me.name+" marcou!" : (currentOpponent?currentOpponent.name:"Adversário")+" marcou!"; $("goal-flash").classList.remove("hidden"); G.celebrateUntil=performance.now()+1150; setTimeout(()=>$("goal-flash").classList.add("hidden"),1150); }
       function onGoalHostScores(scoredByHost){
         // host: converte para placar da partida
@@ -466,7 +522,7 @@
         resetPositions(bottomPlayerScored?-1:1); G.serveAt=performance.now()+1250;
         if(G.mode==="online"&&G.isHost&&currentMatchId){ writeMatchState(true); }
       }
-      function stepBall(dt){ const b=G.ball; const now=performance.now(); if(now<G.serveAt) return; if(b.vx===0&&b.vy===0){ const ang=(Math.random()*.7+.4)*(Math.random()<.5?1:-1); const sp=460*settings.ballSpeed; b.vx=Math.sin(ang)*sp; b.vy=Math.cos(ang)*sp*G.serveDir; } const sub=2,sdt=dt/sub; for(let i=0;i<sub;i++){ b.x+=b.vx*sdt; b.y+=b.vy*sdt; const fr=Math.pow(.55,sdt); b.vx*=fr; b.vy*=fr; let sp=Math.hypot(b.vx,b.vy); const minSp=380*settings.ballSpeed; if(sp>0&&sp<minSp){ b.vx=b.vx/sp*minSp; b.vy=b.vy/sp*minSp; sp=minSp; } if(b.x<M+b.r){b.x=M+b.r;b.vx=Math.abs(b.vx);sndBounce()} if(b.x>W-M-b.r){b.x=W-M-b.r;b.vx=-Math.abs(b.vx);sndBounce()} const inMouth=Math.abs(b.x-W/2)<goalHalf()-4; if(b.y-b.r<=M){ if(inMouth){ if(b.y<M-4){ onGoal(true); return; } } else { b.y=M+b.r; b.vy=Math.abs(b.vy); sndBounce(); } } if(b.y+b.r>=H-M){ if(inMouth){ if(b.y>H-M+4){ onGoal(false); return; } } else { b.y=H-M-b.r; b.vy=-Math.abs(b.vy); sndBounce(); } } hitPaddle(G.me); hitPaddle(G.opp); } b.trail.unshift({x:b.x,y:b.y}); if(b.trail.length>9)b.trail.pop(); }
+      function stepBall(dt){ const b=G.ball; const now=performance.now(); if(now<G.serveAt) return; if(b.vx===0&&b.vy===0){ const ang=(Math.random()*.7+.4)*(Math.random()<.5?1:-1); const sp=460*settings.ballSpeed; b.vx=Math.sin(ang)*sp; b.vy=Math.cos(ang)*sp*G.serveDir; } const sub=2,sdt=dt/sub; for(let i=0;i<sub;i++){ const px=b.x,py=b.y; b.x+=b.vx*sdt; b.y+=b.vy*sdt; const fr=Math.pow(.55,sdt); b.vx*=fr; b.vy*=fr; let sp=Math.hypot(b.vx,b.vy); const minSp=380*settings.ballSpeed; if(sp>0&&sp<minSp){ b.vx=b.vx/sp*minSp; b.vy=b.vy/sp*minSp; sp=minSp; } if(b.x<M+b.r){b.x=M+b.r;b.vx=Math.abs(b.vx);sndBounce()} if(b.x>W-M-b.r){b.x=W-M-b.r;b.vx=-Math.abs(b.vx);sndBounce()} const inMouth=Math.abs(b.x-W/2)<goalHalf()-4; if(b.y-b.r<=M){ if(inMouth){ if(b.y<M-4){ onGoal(true); return; } } else { b.y=M+b.r; b.vy=Math.abs(b.vy); sndBounce(); } } if(b.y+b.r>=H-M){ if(inMouth){ if(b.y>H-M+4){ onGoal(false); return; } } else { b.y=H-M-b.r; b.vy=-Math.abs(b.vy); sndBounce(); } } hitPaddle(G.me,px,py); hitPaddle(oppHitPos(),px,py,(G.mode==="online"&&G.isHost)?60:0); } b.trail.unshift({x:b.x,y:b.y}); if(b.trail.length>9)b.trail.pop(); }
       function writeMatchState(force){
         if(!FB.db||!currentMatchId||!G.isHost) return; const now=performance.now(); if(!force&&now-G.lastWrite<50) return; G.lastWrite=now;
         const m=G.match||{}; const scoreHost=G.scoreMe, scoreGuest=G.scoreOpp; // host: me=host
@@ -478,12 +534,16 @@
         // adversário ficava parado na tela do host e a bola passava por
         // dentro dele, porque a física usa G.opp.
         const upd={ball:{x:Math.round(G.ball.x),y:Math.round(G.ball.y),vx:Math.round(G.ball.vx),vy:Math.round(G.ball.vy)},hostPos:{x:Math.round(G.me.x),y:Math.round(G.me.y)},scoreHost,scoreGuest,timeLeft:Math.round(G.timeLeft*10)/10};
-        if(now<G.serveAt) upd.guestPos={x:Math.round(G.opp.x),y:Math.round(G.opp.y)};
+        if(now<G.serveAt) upd.guestPos={x:Math.round(G.opp.x),y:Math.round(G.opp.y),vx:0,vy:0,tx:Math.round(G.opp.tx),ty:Math.round(G.opp.ty),tvx:0,tvy:0,t:serverNow()};
         FB.matchesRef.child(currentMatchId).update(upd);
       }
       function writeGuestPos(){
-        if(!FB.db||!currentMatchId||G.isHost) return; const now=performance.now(); if(now-G.lastGuestWrite<40) return; G.lastGuestWrite=now;
-        FB.matchesRef.child(currentMatchId).update({guestPos:{x:Math.round(G.me.x),y:Math.round(G.me.y)}});
+        if(!FB.db||!currentMatchId||G.isHost) return; const now=performance.now(); if(now-G.lastGuestWrite<30) return;
+        // velocidade do alvo (o dedo): o host extrapola o alvo com ela
+        const dtW=Math.max(1,now-G.lastGuestWrite)/1000;
+        const tvx=Math.max(-2500,Math.min(2500,Math.round((G.me.tx-G.lastGuestTx)/dtW))), tvy=Math.max(-2500,Math.min(2500,Math.round((G.me.ty-G.lastGuestTy)/dtW)));
+        G.lastGuestTx=G.me.tx; G.lastGuestTy=G.me.ty; G.lastGuestWrite=now;
+        FB.matchesRef.child(currentMatchId).update({guestPos:{x:Math.round(G.me.x),y:Math.round(G.me.y),vx:Math.round(G.me.vx),vy:Math.round(G.me.vy),tx:Math.round(G.me.tx),ty:Math.round(G.me.ty),tvx,tvy,t:serverNow()}});
       }
       function loop(now){
         if(!G.running) return; let dt=Math.min(.033,(now-G.last)/1000||.016); G.last=now; const celebrating=now<G.celebrateUntil;
