@@ -52,7 +52,22 @@
       .result-box{max-width:480px;margin:5vh auto 0;text-align:center;padding:32px 26px}.result-box img{width:104px;height:104px;border-radius:22px;object-fit:cover}.result-box h1{font-size:2.4rem;margin:12px 0 4px}.result-box .final{font-family:"Bricolage Grotesque",sans-serif;font-size:1.4rem;font-weight:800;margin:8px 0 2px}.result-box p{color:var(--muted);margin:0 0 20px;line-height:1.5}.result-box .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
       .toast{position:fixed;left:0;right:0;margin:0 auto;width:max-content;bottom:22px;transform:translateY(20px);background:var(--ink);color:var(--bg);font-weight:700;padding:12px 20px;border-radius:999px;opacity:0;pointer-events:none;transition:all .25s ease;z-index:80;max-width:92vw;text-align:center;box-shadow:var(--shadow);font-size:.95rem}.toast.show{opacity:1;transform:translateY(0)}
       details.setup{margin-top:12px;text-align:left}details.setup summary{font-weight:800;cursor:pointer}
-      @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+
+      @media(max-width:480px){
+        #screen-game{padding:12px 12px 24px}
+        .game-head{max-width:100%;margin-bottom:8px}
+        .scorebar{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;padding:8px 10px}
+        .scorebar .pname{font-size:.82rem;line-height:1.15}
+        .scorebar .pscore{font-size:1.55rem}
+        .timer{font-size:1.05rem;padding:3px 8px;border-radius:9px}
+        .field-wrap{max-width:100%}
+        canvas#field{width:min(100%,calc((100vh - 180px)*.75));width:min(100%,calc((100dvh - 180px)*.75));margin:0 auto}
+        .game-actions{max-width:100%;margin-top:8px;gap:8px}
+        .game-actions .hint{font-size:.8rem}
+      }
+      #screen-game{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+      #screen-game canvas{-webkit-touch-callout:none}
+          @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
     </style>
   </head>
   <body>
@@ -347,7 +362,7 @@
 
       /* ================= JOGO ================= */
       const cv=$("field"),ctx=cv.getContext("2d"); const W=720,H=960,M=30;
-      const G={running:false,raf:0,last:0,timeLeft:120,celebrateUntil:0,serveAt:0,serveDir:1,scoreMe:0,scoreOpp:0,ball:{x:W/2,y:H/2,vx:0,vy:0,r:14,trail:[]},me:{x:W/2,y:H-175,tx:W/2,ty:H-175,vx:0,vy:0,r:28},opp:{x:W/2,y:175,tx:W/2,ty:175,vx:0,vy:0,r:28},keys:{},isHost:true,mode:"demo",lastWrite:0,lastGuestWrite:0,match:null,finishedHandled:false};
+      const G={running:false,raf:0,last:0,timeLeft:120,celebrateUntil:0,serveAt:0,serveDir:1,scoreMe:0,scoreOpp:0,ball:{x:W/2,y:H/2,vx:0,vy:0,r:15,trail:[]},me:{x:W/2,y:H-175,tx:W/2,ty:H-175,vx:0,vy:0,r:30},opp:{x:W/2,y:175,tx:W/2,ty:175,vx:0,vy:0,r:30},keys:{},isHost:true,mode:"demo",lastWrite:0,lastGuestWrite:0,match:null,finishedHandled:false};
       const goalHalf=()=> (240*settings.goalSize)/2;
       function resetPositions(d){ G.me.x=G.me.tx=W/2; G.me.y=G.me.ty= G.isHost? H-175:175; G.me.vx=G.me.vy=0; G.opp.x=G.opp.tx=W/2; G.opp.y=G.opp.ty= G.isHost?175:H-175; G.opp.vx=G.opp.vy=0; G.ball.x=W/2; G.ball.y=H/2; G.ball.vx=0; G.ball.vy=0; G.ball.trail=[]; G.serveDir=d; G.serveAt=performance.now()+500; }
       function myHalfTop(){ return !G.isHost; } // guest defende o topo no modo online; na demo, me é sempre embaixo
@@ -357,8 +372,23 @@
         let lastShown=null;
         const iv=setInterval(()=>{ const remain=Math.ceil((startAtMs-Date.now())/1000); if(remain!==lastShown&&remain>0){ lastShown=remain; const el=$("count-num"); el.textContent=remain; el.style.fontSize=""; el.style.animation="none"; void el.offsetWidth; el.style.animation=""; sndCount(false); } if(Date.now()>=startAtMs){ clearInterval(iv); const el=$("count-num"); el.textContent="VALENDO!"; el.style.fontSize="clamp(3rem,13vw,5.5rem)"; sndCount(true); setTimeout(()=>{ closeModal("modal-countdown"); el.style.fontSize=""; onDone&&onDone(); },550); } },120);
       }
+
+      // Convidado: a posição do próprio jogador é local (toque). O eco do Firebase
+      // chega atrasado e "puxava" o jogador para trás (travada). Só sincroniza a
+      // posição quando a bola está parada no centro (saída após gol / início),
+      // que é quando o host reinicia as posições — no máximo 1 vez a cada 1,5 s.
+      let lastGuestSnapAt=0;
+      function guestShouldSnap(m){
+        if(!m||!m.ball||!m.guestPos) return false;
+        const sp=Math.hypot(m.ball.vx||0,m.ball.vy||0);
+        const serving=sp<1&&Math.abs(m.ball.x-W/2)<30&&Math.abs(m.ball.y-H/2)<30;
+        if(!serving) return false;
+        if(performance.now()-lastGuestSnapAt<1500) return false;
+        lastGuestSnapAt=performance.now();
+        return true;
+      }
       function joinMatch(mid, iAmHost){
-        currentMatchId=mid; G.mode="online"; G.isHost=iAmHost; G.finishedHandled=false;
+        currentMatchId=mid; G.mode="online"; G.isHost=iAmHost; G.finishedHandled=false; oppSeenAlive=true; matchStartedAt=Date.now();
         setMyStatus("in-match");
         const mRef=FB.matchesRef.child(mid);
         mRef.on("value",s=>{ const m=s.val(); if(!m) return; G.match=m;
@@ -371,7 +401,7 @@
           if(m.state==="finished"&&!G.finishedHandled){ G.finishedHandled=true; handleOnlineFinished(m); }
           // guest: atualiza render a partir do snapshot
           if(!G.isHost&&m.ball){ G.ball.x=m.ball.x; G.ball.y=m.ball.y; G.ball.vx=m.ball.vx||0; G.ball.vy=m.ball.vy||0; }
-          if(m.hostPos&&m.guestPos){ if(G.isHost){ G.opp.x=m.guestPos.x; G.opp.y=m.guestPos.y; G.opp.tx=m.guestPos.x; G.opp.ty=m.guestPos.y; } else { G.opp.x=m.hostPos.x; G.opp.y=m.hostPos.y; G.opp.tx=m.hostPos.x; G.opp.ty=m.hostPos.y; G.me.x=m.guestPos.x; /* mantém predição local suave: não sobrescreve tx */ } }
+          if(m.hostPos&&m.guestPos){ if(G.isHost){ G.opp.x=m.guestPos.x; G.opp.y=m.guestPos.y; G.opp.tx=m.guestPos.x; G.opp.ty=m.guestPos.y; } else { G.opp.x=m.hostPos.x; G.opp.y=m.hostPos.y; G.opp.tx=m.hostPos.x; G.opp.ty=m.hostPos.y; if(guestShouldSnap(m)){ G.me.x=m.guestPos.x; G.me.y=m.guestPos.y; G.me.tx=m.guestPos.x; G.me.ty=m.guestPos.y; } } }
           // placar/tempo vindos do host
           const myScore= G.isHost? (m.scoreHost||0):(m.scoreGuest||0); const opScore= G.isHost? (m.scoreGuest||0):(m.scoreHost||0);
           if(G.scoreMe!==myScore||G.scoreOpp!==opScore){ const wasMe=G.scoreMe, wasOpp=G.scoreOpp; G.scoreMe=myScore; G.scoreOpp=opScore; if(appState==="playing"&&(myScore>wasMe||opScore>wasOpp)) flashGoal(myScore>wasMe); }
@@ -405,8 +435,8 @@
       function movePaddle(p,dt,maxSpeed){ const ox=p.x,oy=p.y; const dx=p.tx-p.x,dy=p.ty-p.y; const d=Math.hypot(dx,dy); const step=maxSpeed*dt; if(d>1){const s=Math.min(1,step/d); p.x+=dx*s; p.y+=dy*s;} p.vx=(p.x-ox)/Math.max(dt,.001); p.vy=(p.y-oy)/Math.max(dt,.001); }
       function clampPaddle(p,top){ p.x=Math.max(M+p.r,Math.min(W-M-p.r,p.x)); if(top) p.y=Math.max(M+p.r,Math.min(H/2-46,p.y)); else p.y=Math.max(H/2+46,Math.min(H-M-p.r,p.y)); p.tx=Math.max(M+p.r,Math.min(W-M-p.r,p.tx)); p.ty= top? Math.max(M+p.r,Math.min(H/2-46,p.ty)) : Math.max(H/2+46,Math.min(H-M-p.r,p.ty)); }
       function aiControl(dt,now){ const d={speed:580,chase:.085,err:34}; const b=G.ball,o=G.opp; let tx,ty; const coming=b.vy<-40||b.y<H*.55; if(coming){ let px=b.x; if(b.vy<-60){const t=(b.y-o.y)/Math.abs(b.vy); px=b.x+b.vx*Math.min(t,1.1);} tx=px+Math.sin(now/210)*d.err*.5; ty=Math.max(M+o.r+4,Math.min(b.y-6,H/2-60)); } else { tx=W/2+Math.sin(now/900)*90; ty=175; } o.tx+=(tx-o.tx)*Math.min(1,d.chase*dt*60); o.ty+=(ty-o.ty)*Math.min(1,d.chase*dt*60); movePaddle(o,dt,d.speed); clampPaddle(o,true); }
-      function keyboardControl(dt){ const sp=660*dt,k=G.keys; if(k["arrowleft"]||k["a"])G.me.tx-=sp; if(k["arrowright"]||k["d"])G.me.tx+=sp; if(k["arrowup"]||k["w"])G.me.ty-=sp; if(k["arrowdown"]||k["s"])G.me.ty+=sp; }
-      function hitPaddle(p){ const b=G.ball; const dx=b.x-p.x,dy=b.y-p.y; const dist=Math.hypot(dx,dy),min=b.r+p.r; if(dist===0||dist>=min)return; const nx=dx/dist,ny=dy/dist; b.x=p.x+nx*min; b.y=p.y+ny*min; const dot=b.vx*nx+b.vy*ny; b.vx-=2*dot*nx; b.vy-=2*dot*ny; b.vx+=p.vx*.55; b.vy+=p.vy*.55; let sp=Math.hypot(b.vx,b.vy); const base=430*settings.ballSpeed,cap=1220*settings.ballSpeed; sp=Math.min(cap,Math.max(base,sp*1.04)); const cur=Math.hypot(b.vx,b.vy)||1; b.vx=b.vx/cur*sp; b.vy=b.vy/cur*sp; sndBounce(); }
+      function keyboardControl(dt){ const sp=780*dt,k=G.keys; if(k["arrowleft"]||k["a"])G.me.tx-=sp; if(k["arrowright"]||k["d"])G.me.tx+=sp; if(k["arrowup"]||k["w"])G.me.ty-=sp; if(k["arrowdown"]||k["s"])G.me.ty+=sp; }
+      function hitPaddle(p){ const b=G.ball; const dx=b.x-p.x,dy=b.y-p.y; const dist=Math.hypot(dx,dy),min=b.r+p.r; if(dist===0||dist>=min)return; const nx=dx/dist,ny=dy/dist; b.x=p.x+nx*min; b.y=p.y+ny*min; const dot=b.vx*nx+b.vy*ny; b.vx-=2*dot*nx; b.vy-=2*dot*ny; b.vx+=p.vx*.55; b.vy+=p.vy*.55; let sp=Math.hypot(b.vx,b.vy); const base=500*settings.ballSpeed,cap=1220*settings.ballSpeed; sp=Math.min(cap,Math.max(base,sp*1.04)); const cur=Math.hypot(b.vx,b.vy)||1; b.vx=b.vx/cur*sp; b.vy=b.vy/cur*sp; sndBounce(); }
       function flashGoal(byMe){ sndGoal(); $("goal-flash-who").textContent= byMe? me.name+" marcou!" : (currentOpponent?currentOpponent.name:"Adversário")+" marcou!"; $("goal-flash").classList.remove("hidden"); G.celebrateUntil=performance.now()+1150; setTimeout(()=>$("goal-flash").classList.add("hidden"),1150); }
       function onGoalHostScores(scoredByHost){
         // host: converte para placar da partida
@@ -424,11 +454,11 @@
         resetPositions(bottomPlayerScored?-1:1); G.serveAt=performance.now()+1250;
         if(G.mode==="online"&&G.isHost&&currentMatchId){ writeMatchState(true); }
       }
-      function stepBall(dt){ const b=G.ball; const now=performance.now(); if(now<G.serveAt) return; if(b.vx===0&&b.vy===0){ const ang=(Math.random()*.7+.4)*(Math.random()<.5?1:-1); const sp=430*settings.ballSpeed; b.vx=Math.sin(ang)*sp; b.vy=Math.cos(ang)*sp*G.serveDir; } const sub=2,sdt=dt/sub; for(let i=0;i<sub;i++){ b.x+=b.vx*sdt; b.y+=b.vy*sdt; const fr=Math.pow(.35,sdt); b.vx*=fr; b.vy*=fr; let sp=Math.hypot(b.vx,b.vy); const minSp=300*settings.ballSpeed; if(sp>0&&sp<minSp){ b.vx=b.vx/sp*minSp; b.vy=b.vy/sp*minSp; sp=minSp; } if(b.x<M+b.r){b.x=M+b.r;b.vx=Math.abs(b.vx);sndBounce()} if(b.x>W-M-b.r){b.x=W-M-b.r;b.vx=-Math.abs(b.vx);sndBounce()} const inMouth=Math.abs(b.x-W/2)<goalHalf()-4; if(b.y-b.r<=M){ if(inMouth){ if(b.y<M-4){ onGoal(true); return; } } else { b.y=M+b.r; b.vy=Math.abs(b.vy); sndBounce(); } } if(b.y+b.r>=H-M){ if(inMouth){ if(b.y>H-M+4){ onGoal(false); return; } } else { b.y=H-M-b.r; b.vy=-Math.abs(b.vy); sndBounce(); } } hitPaddle(G.me); hitPaddle(G.opp); } b.trail.unshift({x:b.x,y:b.y}); if(b.trail.length>9)b.trail.pop(); }
+      function stepBall(dt){ const b=G.ball; const now=performance.now(); if(now<G.serveAt) return; if(b.vx===0&&b.vy===0){ const ang=(Math.random()*.7+.4)*(Math.random()<.5?1:-1); const sp=460*settings.ballSpeed; b.vx=Math.sin(ang)*sp; b.vy=Math.cos(ang)*sp*G.serveDir; } const sub=2,sdt=dt/sub; for(let i=0;i<sub;i++){ b.x+=b.vx*sdt; b.y+=b.vy*sdt; const fr=Math.pow(.55,sdt); b.vx*=fr; b.vy*=fr; let sp=Math.hypot(b.vx,b.vy); const minSp=380*settings.ballSpeed; if(sp>0&&sp<minSp){ b.vx=b.vx/sp*minSp; b.vy=b.vy/sp*minSp; sp=minSp; } if(b.x<M+b.r){b.x=M+b.r;b.vx=Math.abs(b.vx);sndBounce()} if(b.x>W-M-b.r){b.x=W-M-b.r;b.vx=-Math.abs(b.vx);sndBounce()} const inMouth=Math.abs(b.x-W/2)<goalHalf()-4; if(b.y-b.r<=M){ if(inMouth){ if(b.y<M-4){ onGoal(true); return; } } else { b.y=M+b.r; b.vy=Math.abs(b.vy); sndBounce(); } } if(b.y+b.r>=H-M){ if(inMouth){ if(b.y>H-M+4){ onGoal(false); return; } } else { b.y=H-M-b.r; b.vy=-Math.abs(b.vy); sndBounce(); } } hitPaddle(G.me); hitPaddle(G.opp); } b.trail.unshift({x:b.x,y:b.y}); if(b.trail.length>9)b.trail.pop(); }
       function writeMatchState(force){
         if(!FB.db||!currentMatchId||!G.isHost) return; const now=performance.now(); if(!force&&now-G.lastWrite<50) return; G.lastWrite=now;
         const m=G.match||{}; const scoreHost=G.scoreMe, scoreGuest=G.scoreOpp; // host: me=host
-        FB.matchesRef.child(currentMatchId).update({ball:{x:Math.round(G.ball.x),y:Math.round(G.ball.y),vx:Math.round(G.ball.vx),vy:Math.round(G.ball.vy)},hostPos:{x:Math.round(G.me.x),y:Math.round(G.me.y)},scoreHost,scoreGuest,timeLeft:Math.round(G.timeLeft*10)/10});
+        FB.matchesRef.child(currentMatchId).update({ball:{x:Math.round(G.ball.x),y:Math.round(G.ball.y),vx:Math.round(G.ball.vx),vy:Math.round(G.ball.vy)},hostPos:{x:Math.round(G.me.x),y:Math.round(G.me.y)},guestPos:{x:Math.round(G.opp.x),y:Math.round(G.opp.y)},scoreHost,scoreGuest,timeLeft:Math.round(G.timeLeft*10)/10});
       }
       function writeGuestPos(){
         if(!FB.db||!currentMatchId||G.isHost) return; const now=performance.now(); if(now-G.lastGuestWrite<40) return; G.lastGuestWrite=now;
@@ -439,7 +469,7 @@
         if(!celebrating){
           keyboardControl(dt);
           const iAmTop=(G.mode==="online"&&!G.isHost);
-          movePaddle(G.me,dt,1500); clampPaddle(G.me,iAmTop);
+          movePaddle(G.me,dt,1800); clampPaddle(G.me,iAmTop);
           if(G.mode==="demo"){ aiControl(dt,now); stepBall(dt); G.timeLeft-=dt; if(G.timeLeft<=0){ G.timeLeft=0; updateHud(); draw(now); finishDemo(false); return; } }
           else if(G.isHost){ stepBall(dt); G.timeLeft-=dt; writeMatchState(false); if(G.timeLeft<=0){ G.timeLeft=0; updateHud(); draw(now); finishOnlineByHost(false); return; } }
           else { // guest: predição local só do próprio jogador; bola vem do Firebase
@@ -455,6 +485,36 @@
       function drawPlayer(p,color,label){ ctx.save(); ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fillStyle=color; ctx.fill(); ctx.lineWidth=5; ctx.strokeStyle="#fff"; ctx.stroke(); ctx.beginPath(); ctx.arc(p.x,p.y,p.r-11,0,Math.PI*2); ctx.fillStyle="rgba(255,255,255,.22)"; ctx.fill(); ctx.fillStyle="#fff"; ctx.font="800 21px 'Public Sans',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(label,p.x,p.y+1); ctx.restore(); }
       function draw(now){ for(let i=0;i<12;i++){ ctx.fillStyle=i%2?"#17753e":"#1a8143"; ctx.fillRect(0,(H/12)*i,W,H/12+1);} ctx.fillStyle="#0d5c2d"; ctx.fillRect(0,0,W,M-4); ctx.fillRect(0,H-M+4,W,M); drawNet(M-4,false); drawNet(H-M+4,true); ctx.fillStyle="#fff"; [W/2-goalHalf(),W/2+goalHalf()].forEach(x=>{ctx.beginPath();ctx.arc(x,M,8,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(x,H-M,8,0,Math.PI*2);ctx.fill();}); ctx.strokeStyle="rgba(255,255,255,.92)"; ctx.lineWidth=4; ctx.strokeRect(M,M,W-2*M,H-2*M); ctx.beginPath(); ctx.moveTo(M,H/2); ctx.lineTo(W-M,H/2); ctx.stroke(); ctx.beginPath(); ctx.arc(W/2,H/2,104,0,Math.PI*2); ctx.stroke(); ctx.fillStyle="rgba(255,255,255,.92)"; ctx.beginPath(); ctx.arc(W/2,H/2,6,0,Math.PI*2); ctx.fill(); ctx.strokeRect(W/2-175,M,350,118); ctx.strokeRect(W/2-175,H-M-118,350,118); ctx.strokeStyle="#bef264"; ctx.lineWidth=6; ctx.beginPath(); ctx.moveTo(W/2-goalHalf(),M); ctx.lineTo(W/2+goalHalf(),M); ctx.stroke(); ctx.beginPath(); ctx.moveTo(W/2-goalHalf(),H-M); ctx.lineTo(W/2+goalHalf(),H-M); ctx.stroke(); const b=G.ball; b.trail.forEach((t,i)=>{ctx.beginPath();ctx.arc(t.x,t.y,b.r*(1-i/12),0,Math.PI*2);ctx.fillStyle="rgba(255,255,255,"+(0.16-i*0.016)+")";ctx.fill();}); const iAmTop=(G.mode==="online"&&!G.isHost); drawPlayer(G.opp,"#2563eb",initials(currentOpponent?currentOpponent.name:"?")); drawPlayer(G.me,"#65a30d",initials(me.name||"?")); ctx.save(); ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,Math.PI*2); ctx.fillStyle="#fff"; ctx.fill(); ctx.lineWidth=2.5; ctx.strokeStyle="#14532d"; ctx.stroke(); ctx.fillStyle="#111"; ctx.beginPath(); ctx.arc(b.x,b.y,4.6,0,Math.PI*2); ctx.fill(); [[-8,-6],[8,-6],[0,9],[-9,5],[9,5]].forEach(o=>{ctx.beginPath();ctx.arc(b.x+o[0],b.y+o[1],2.6,0,Math.PI*2);ctx.fill();}); ctx.restore(); if(performance.now()<G.serveAt&&appState==="playing"){ ctx.fillStyle="rgba(255,255,255,.85)"; ctx.font="700 24px 'Public Sans',sans-serif"; ctx.textAlign="center"; ctx.fillText("Saída…",W/2,H/2-140); } }
 
+      /* ============ VIGIA: adversário saiu no meio da partida? ============
+         A presença (jogadores/{id}) some na hora quando o adversário fecha a
+         aba (onDisconnect) ou fica velha quando perde a conexão (sem heartbeat).
+         Se isso acontece durante a partida, quem ficou vence — e é avisado. */
+      let oppSeenAlive=false, matchStartedAt=0;
+      function checkOpponentPresence(){
+        if(!FB.db||!FB.connected||!currentMatchId||G.finishedHandled||!currentOpponent) return;
+        if(appState!=="playing"&&appState!=="countdown") return;
+        const opp=playersCache[currentOpponent.id];
+        const fresh=!!opp&&(serverNow()-(opp.lastSeen||0)<35000);
+        if(fresh){ oppSeenAlive=true; return; }
+        if(!oppSeenAlive) return;
+        const ageMs=Date.now()-matchStartedAt;
+        if(!opp&&ageMs<15000) return;
+        if(opp&&ageMs<10000) return;
+        handleOpponentLeft();
+      }
+      setInterval(checkOpponentPresence,2000);
+      function handleOpponentLeft(){
+        if(!currentMatchId||G.finishedHandled||!currentOpponent) return;
+        const oppId=currentOpponent.id;
+        const finish={state:"finished",finishReason:"disconnect",forfeitedBy:oppId,winnerId:myId,scoreHost:G.isHost?G.scoreMe:G.scoreOpp,scoreGuest:G.isHost?G.scoreOpp:G.scoreMe,timeLeft:0,duration:settings.duration};
+        G.finishedHandled=true;
+        if(FB.db){
+          if(G.isHost){ FB.matchesRef.child(currentMatchId).update(finish); }
+          else { FB.matchesRef.child(currentMatchId).update({...finish,winRecorded:true}); FB.playersRef.child(myId).child("vitorias").transaction(v=>(v||0)+1); }
+        }
+        handleOnlineFinished(finish);
+      }
+
       /* ================= FIM / DESISTÊNCIA ================= */
       let forfeitArmed=false,forfeitTimer=null; function resetForfeitBtn(){ forfeitArmed=false; clearTimeout(forfeitTimer); $("btn-forfeit").textContent="Desistir"; }
       $("btn-forfeit").addEventListener("click",()=>{ if(!G.running) return; if(!forfeitArmed){ forfeitArmed=true; $("btn-forfeit").textContent="Confirmar desistência?"; forfeitTimer=setTimeout(resetForfeitBtn,3000); return; } if(G.mode==="online"&&currentMatchId&&FB.db){ FB.matchesRef.child(currentMatchId).update({state:"finished",finishReason:"forfeit",forfeitedBy:myId,winnerId:currentOpponent?currentOpponent.id:null}); } else { finishDemo(true); } });
@@ -469,12 +529,13 @@
         const oppName=currentOpponent?currentOpponent.name:"Adversário"; let title,text;
         const iForfeited=m.forfeitedBy===myId, oppForfeited=m.forfeitedBy&&m.forfeitedBy!==myId;
         if(iForfeited){ title="Você desistiu"; text="A vitória ficou com "+oppName+". Placar: "+me.name+" "+myScore+" × "+opScore+" "+oppName+"."; }
+        else if(m.finishReason==="disconnect"&&m.forfeitedBy&&m.forfeitedBy!==myId){ title="VITÓRIA!"; text=oppName+" saiu do jogo — você venceu! Placar: "+myScore+" × "+opScore+"."; me.wins++; }
         else if(oppForfeited){ title="VITÓRIA!"; text=oppName+" desistiu — a vitória é sua. Placar: "+myScore+" × "+opScore+"."; me.wins++; }
         else if(myScore>opScore){ title="VITÓRIA!"; text="Você venceu "+oppName+" por "+myScore+" × "+opScore+" no tempo de "+fmtDur(m.duration||settings.duration)+"."; me.wins++; }
         else if(myScore<opScore){ title="Derrota"; text=oppName+" venceu por "+opScore+" × "+myScore+". Chame a revanche!"; }
         else { title="Empate!"; text="Tudo igual: "+myScore+" × "+opScore+" contra "+oppName+". Que tal uma revanche?"; }
         // host grava a vitória no ranking uma única vez
-        if(G.isHost&&m.winnerId&&FB.db){ FB.playersRef.child(m.winnerId).child("vitorias").transaction(v=>(v||0)+1); if(m.winnerId===myId) me.wins++; }
+        if(G.isHost&&m.winnerId&&!m.winRecorded&&FB.db){ FB.playersRef.child(m.winnerId).child("vitorias").transaction(v=>(v||0)+1); if(m.winnerId===myId) me.wins++; try{ FB.matchesRef.child(currentMatchId).update({winRecorded:true}); }catch(e){} }
         if(FB.db) setMyStatus("idle");
         appState="result"; $("result-title").textContent=title; $("result-score").textContent=me.name+"  "+myScore+" × "+opScore+"  "+oppName; $("result-text").textContent=text; showScreen("result");
         // limpa listener da partida ao sair da tela é feito no voltar
