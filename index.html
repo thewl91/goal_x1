@@ -409,8 +409,8 @@
           if(m.state==="playing"&&appState==="countdown"){ /* countdown UI chama startOnlineMatch */ }
           if(m.state==="finished"&&!G.finishedHandled){ G.finishedHandled=true; handleOnlineFinished(m); }
           // guest: atualiza render a partir do snapshot
-          if(!G.isHost&&m.ball){ G.ball.x=m.ball.x; G.ball.y=m.ball.y; G.ball.vx=m.ball.vx||0; G.ball.vy=m.ball.vy||0; }
-          if(m.hostPos&&m.guestPos){ if(G.isHost){ G.opp.x=m.guestPos.x; G.opp.y=m.guestPos.y; G.opp.tx=m.guestPos.x; G.opp.ty=m.guestPos.y; G.opp.rx=m.guestPos.x; G.opp.ry=m.guestPos.y; G.opp.rvx=m.guestPos.vx||0; G.opp.rvy=m.guestPos.vy||0; G.opp.rxAt=performance.now(); G.opp.rxT=m.guestPos.t||0; G.opp.rtx=(typeof m.guestPos.tx==='number')?m.guestPos.tx:m.guestPos.x; G.opp.rty=(typeof m.guestPos.ty==='number')?m.guestPos.ty:m.guestPos.y; G.opp.rtvx=m.guestPos.tvx||0; G.opp.rtvy=m.guestPos.tvy||0; } else { G.opp.x=m.hostPos.x; G.opp.y=m.hostPos.y; G.opp.tx=m.hostPos.x; G.opp.ty=m.hostPos.y; if(guestShouldSnap(m)){ G.me.x=m.guestPos.x; G.me.y=m.guestPos.y; G.me.tx=m.guestPos.x; G.me.ty=m.guestPos.y; } } }
+          if(!G.isHost&&m.ball){ G.ballSnap={x:m.ball.x,y:m.ball.y,vx:m.ball.vx||0,vy:m.ball.vy||0,at:performance.now()}; G.ball.vx=m.ball.vx||0; G.ball.vy=m.ball.vy||0; if(Math.hypot(m.ball.x-G.ball.x,m.ball.y-G.ball.y)>300){ G.ball.x=m.ball.x; G.ball.y=m.ball.y; } }
+          if(m.hostPos&&m.guestPos){ if(G.isHost){ if(Math.hypot(m.guestPos.x-G.opp.x,m.guestPos.y-G.opp.y)>300){ G.opp.x=m.guestPos.x; G.opp.y=m.guestPos.y; } G.opp.tx=m.guestPos.x; G.opp.ty=m.guestPos.y; G.opp.rx=m.guestPos.x; G.opp.ry=m.guestPos.y; G.opp.rvx=m.guestPos.vx||0; G.opp.rvy=m.guestPos.vy||0; G.opp.rxAt=performance.now(); G.opp.rxT=m.guestPos.t||0; G.opp.rtx=(typeof m.guestPos.tx==='number')?m.guestPos.tx:m.guestPos.x; G.opp.rty=(typeof m.guestPos.ty==='number')?m.guestPos.ty:m.guestPos.y; G.opp.rtvx=m.guestPos.tvx||0; G.opp.rtvy=m.guestPos.tvy||0; } else { if(Math.hypot(m.hostPos.x-G.opp.x,m.hostPos.y-G.opp.y)>300){ G.opp.x=m.hostPos.x; G.opp.y=m.hostPos.y; } G.opp.tx=m.hostPos.x; G.opp.ty=m.hostPos.y; G.opp.rx=m.hostPos.x; G.opp.ry=m.hostPos.y; G.opp.rvx=m.hostPos.vx||0; G.opp.rvy=m.hostPos.vy||0; G.opp.rxAt=performance.now(); if(guestShouldSnap(m)){ G.me.x=m.guestPos.x; G.me.y=m.guestPos.y; G.me.tx=m.guestPos.x; G.me.ty=m.guestPos.y; } } }
           // placar/tempo vindos do host
           const myScore= G.isHost? (m.scoreHost||0):(m.scoreGuest||0); const opScore= G.isHost? (m.scoreGuest||0):(m.scoreHost||0);
           if(G.scoreMe!==myScore||G.scoreOpp!==opScore){ const wasMe=G.scoreMe, wasOpp=G.scoreOpp; G.scoreMe=myScore; G.scoreOpp=opScore; if(appState==="playing"&&(myScore>wasMe||opScore>wasOpp)) flashGoal(myScore>wasMe); }
@@ -524,7 +524,7 @@
       }
       function stepBall(dt){ const b=G.ball; const now=performance.now(); if(now<G.serveAt) return; if(b.vx===0&&b.vy===0){ const ang=(Math.random()*.7+.4)*(Math.random()<.5?1:-1); const sp=460*settings.ballSpeed; b.vx=Math.sin(ang)*sp; b.vy=Math.cos(ang)*sp*G.serveDir; } const sub=2,sdt=dt/sub; for(let i=0;i<sub;i++){ const px=b.x,py=b.y; b.x+=b.vx*sdt; b.y+=b.vy*sdt; const fr=Math.pow(.55,sdt); b.vx*=fr; b.vy*=fr; let sp=Math.hypot(b.vx,b.vy); const minSp=380*settings.ballSpeed; if(sp>0&&sp<minSp){ b.vx=b.vx/sp*minSp; b.vy=b.vy/sp*minSp; sp=minSp; } if(b.x<M+b.r){b.x=M+b.r;b.vx=Math.abs(b.vx);sndBounce()} if(b.x>W-M-b.r){b.x=W-M-b.r;b.vx=-Math.abs(b.vx);sndBounce()} const inMouth=Math.abs(b.x-W/2)<goalHalf()-4; if(b.y-b.r<=M){ if(inMouth){ if(b.y<M-4){ onGoal(true); return; } } else { b.y=M+b.r; b.vy=Math.abs(b.vy); sndBounce(); } } if(b.y+b.r>=H-M){ if(inMouth){ if(b.y>H-M+4){ onGoal(false); return; } } else { b.y=H-M-b.r; b.vy=-Math.abs(b.vy); sndBounce(); } } hitPaddle(G.me,px,py); hitPaddle(oppHitPos(),px,py,(G.mode==="online"&&G.isHost)?60:0); } b.trail.unshift({x:b.x,y:b.y}); if(b.trail.length>9)b.trail.pop(); }
       function writeMatchState(force){
-        if(!FB.db||!currentMatchId||!G.isHost) return; const now=performance.now(); if(!force&&now-G.lastWrite<50) return; G.lastWrite=now;
+        if(!FB.db||!currentMatchId||!G.isHost) return; const now=performance.now(); if(!force&&now-G.lastWrite<33) return; G.lastWrite=now;
         const m=G.match||{}; const scoreHost=G.scoreMe, scoreGuest=G.scoreOpp; // host: me=host
         // guestPos SÓ é escrita pelo host durante a saída (serve), para o
         // convidado reiniciar na posição inicial após gol/início (o snap dele
@@ -533,7 +533,7 @@
         // atrasada dele, apagaria as posições novas do convidado — o
         // adversário ficava parado na tela do host e a bola passava por
         // dentro dele, porque a física usa G.opp.
-        const upd={ball:{x:Math.round(G.ball.x),y:Math.round(G.ball.y),vx:Math.round(G.ball.vx),vy:Math.round(G.ball.vy)},hostPos:{x:Math.round(G.me.x),y:Math.round(G.me.y)},scoreHost,scoreGuest,timeLeft:Math.round(G.timeLeft*10)/10};
+        const upd={ball:{x:Math.round(G.ball.x),y:Math.round(G.ball.y),vx:Math.round(G.ball.vx),vy:Math.round(G.ball.vy)},hostPos:{x:Math.round(G.me.x),y:Math.round(G.me.y),vx:Math.round(G.me.vx),vy:Math.round(G.me.vy)},scoreHost,scoreGuest,timeLeft:Math.round(G.timeLeft*10)/10};
         if(now<G.serveAt) upd.guestPos={x:Math.round(G.opp.x),y:Math.round(G.opp.y),vx:0,vy:0,tx:Math.round(G.opp.tx),ty:Math.round(G.opp.ty),tvx:0,tvy:0,t:serverNow()};
         FB.matchesRef.child(currentMatchId).update(upd);
       }
@@ -544,6 +544,28 @@
         const tvx=Math.max(-2500,Math.min(2500,Math.round((G.me.tx-G.lastGuestTx)/dtW))), tvy=Math.max(-2500,Math.min(2500,Math.round((G.me.ty-G.lastGuestTy)/dtW)));
         G.lastGuestTx=G.me.tx; G.lastGuestTy=G.me.ty; G.lastGuestWrite=now;
         FB.matchesRef.child(currentMatchId).update({guestPos:{x:Math.round(G.me.x),y:Math.round(G.me.y),vx:Math.round(G.me.vx),vy:Math.round(G.me.vy),tx:Math.round(G.me.tx),ty:Math.round(G.me.ty),tvx,tvy,t:serverNow()}});
+      }
+      // Suavizacao do que vem da rede (bola no convidado, adversario nos
+      // dois): em vez de teleportar a cada snapshot (20-30x/s, com jitter),
+      // preve a posicao pela velocidade e desliza ate ela a cada frame.
+      // A fisica do host continua usando a posicao crua (oppHitPos).
+      function smoothRemote(dt,now){
+        if(G.mode!=="online") return;
+        const o=G.opp;
+        if(o.rxAt&&typeof o.rx==="number"){
+          const age=Math.min(.12,(now-o.rxAt)/1000);
+          const px=o.rx+(o.rvx||0)*age, py=o.ry+(o.rvy||0)*age;
+          const k=1-Math.exp(-dt*22);
+          o.x+=(px-o.x)*k; o.y+=(py-o.y)*k;
+        }
+        if(!G.isHost&&G.ballSnap){
+          const bs=G.ballSnap, age=Math.min(.15,(now-bs.at)/1000);
+          let px=bs.x+bs.vx*age, py=bs.y+bs.vy*age;
+          px=Math.max(M+G.ball.r,Math.min(W-M-G.ball.r,px));
+          py=Math.max(M+G.ball.r,Math.min(H-M-G.ball.r,py));
+          const k=1-Math.exp(-dt*20);
+          G.ball.x+=(px-G.ball.x)*k; G.ball.y+=(py-G.ball.y)*k;
+        }
       }
       function loop(now){
         if(!G.running) return; let dt=Math.min(.033,(now-G.last)/1000||.016); G.last=now; const celebrating=now<G.celebrateUntil;
@@ -560,7 +582,7 @@
             if(G.match&&typeof G.match.timeLeft==="number") G.timeLeft=G.match.timeLeft;
           }
         } else if(G.mode==="online"&&!G.isHost){ writeGuestPos(); }
-        updateHud(); draw(now); G.raf=requestAnimationFrame(loop);
+        smoothRemote(dt,now); updateHud(); draw(now); G.raf=requestAnimationFrame(loop);
       }
       function drawNet(y,flip){ const gw=goalHalf(); ctx.save(); ctx.fillStyle="rgba(255,255,255,.16)"; ctx.fillRect(W/2-gw,flip?y:y-M+6,gw*2,M-6); ctx.strokeStyle="rgba(255,255,255,.32)"; ctx.lineWidth=1.5; for(let x=W/2-gw+14;x<W/2+gw;x+=14){ctx.beginPath();ctx.moveTo(x,flip?y:y-M+6);ctx.lineTo(x,flip?y+M-6:y);ctx.stroke()} for(let i=8;i<M;i+=9){ctx.beginPath();ctx.moveTo(W/2-gw,flip?y+i:y-i);ctx.lineTo(W/2+gw,flip?y+i:y-i);ctx.stroke()} ctx.restore(); }
       function drawPlayer(p,color,label){ ctx.save(); ctx.shadowColor="rgba(0,0,0,.35)"; ctx.shadowBlur=12; ctx.shadowOffsetY=4; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fillStyle=color; ctx.fill(); ctx.shadowColor="transparent"; ctx.shadowBlur=0; ctx.shadowOffsetY=0; ctx.lineWidth=3.5; ctx.strokeStyle="#fff"; ctx.stroke(); ctx.beginPath(); ctx.arc(p.x,p.y,p.r-11,0,Math.PI*2); ctx.fillStyle="rgba(255,255,255,.22)"; ctx.fill(); ctx.fillStyle="#fff"; ctx.font="800 21px 'Public Sans',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(label,p.x,p.y+1); ctx.restore(); }
