@@ -344,7 +344,7 @@
         // Busca o desafio para saber papéis corretos
         let ch=null; try{ const snap=await FB.challengesRef.child(challengeId).once("value"); ch=snap.val(); }catch(e){}
         if(ch){ hostId=ch.de; hostName=ch.deNome; guestId=ch.para; guestName=ch.paraNome; } else { hostId=myId; hostName=me.name; guestId=otherId; guestName=otherName; }
-        await mRef.set({hostId,hostName,guestId,guestName,state:"countdown",startAt,duration:settings.duration,ballSpeed:settings.ballSpeed,goalSize:settings.goalSize,scoreHost:0,scoreGuest:0,ball:{x:360,y:480,vx:0,vy:0},hostPos:{x:360,y:785},guestPos:{x:360,y:175},timeLeft:settings.duration,createdAt:firebase.database.ServerValue.TIMESTAMP});
+        await mRef.set({hostId,hostName,guestId,guestName,state:"countdown",startAt,duration:settings.duration,ballSpeed:settings.ballSpeed,goalSize:settings.goalSize,scoreHost:0,scoreGuest:0,ball:{x:360,y:480,vx:0,vy:0},hostPos:{x:360,y:H-PAD_OFF},guestPos:{x:360,y:PAD_OFF},timeLeft:settings.duration,createdAt:firebase.database.ServerValue.TIMESTAMP});
         if(challengeId) await FB.challengesRef.child(challengeId).update({matchId:mid,estado:"accepted"});
         joinMatch(mid, hostId===myId);
       }
@@ -368,7 +368,8 @@
       const cv=$("field"),ctx=cv.getContext("2d"); const W=720,H=960,M=30;
       const G={running:false,raf:0,last:0,timeLeft:120,celebrateUntil:0,serveAt:0,serveDir:1,scoreMe:0,scoreOpp:0,ball:{x:W/2,y:H/2,vx:0,vy:0,r:16,trail:[]},me:{x:W/2,y:H-175,tx:W/2,ty:H-175,vx:0,vy:0,r:34},opp:{x:W/2,y:175,tx:W/2,ty:175,vx:0,vy:0,r:34,rx:W/2,ry:175,rvx:0,rvy:0,rxAt:0,rxT:0,rtx:W/2,rty:175,rtvx:0,rtvy:0},keys:{},isHost:true,mode:"demo",lastWrite:0,lastGuestWrite:0,lastGuestTx:0,lastGuestTy:0,match:null,finishedHandled:false};
       const goalHalf=()=> (240*settings.goalSize)/2;
-      function resetPositions(d){ G.me.x=G.me.tx=W/2; G.me.y=G.me.ty= G.isHost? H-175:175; G.me.vx=G.me.vy=0; G.opp.x=G.opp.tx=W/2; G.opp.y=G.opp.ty= G.isHost?175:H-175; G.opp.vx=G.opp.vy=0; G.opp.rx=G.opp.x; G.opp.ry=G.opp.y; G.opp.rvx=G.opp.rvy=0; G.opp.rxAt=0; G.opp.rxT=0; G.opp.rtx=G.opp.x; G.opp.rty=G.opp.y; G.opp.rtvx=G.opp.rtvy=0; G.ball.x=W/2; G.ball.y=H/2; G.ball.vx=0; G.ball.vy=0; G.ball.trail=[]; G.serveDir=d; G.serveAt=performance.now()+500; }
+      const PAD_W=176,PAD_H=22,PAD_OFF=92; // barrinhas estilo tutu_gol (campo virado p/ celular em pé)
+      function resetPositions(d){ G.me.x=G.me.tx=W/2; G.me.y=G.me.ty= G.isHost? H-PAD_OFF:PAD_OFF; G.me.vx=G.me.vy=0; G.opp.x=G.opp.tx=W/2; G.opp.y=G.opp.ty= G.isHost?PAD_OFF:H-PAD_OFF; G.opp.vx=G.opp.vy=0; G.opp.rx=G.opp.x; G.opp.ry=G.opp.y; G.opp.rvx=G.opp.rvy=0; G.opp.rxAt=0; G.opp.rxT=0; G.opp.rtx=G.opp.x; G.opp.rty=G.opp.y; G.opp.rtvx=G.opp.rtvy=0; G.ball.x=W/2; G.ball.y=H/2; G.ball.vx=0; G.ball.vy=0; G.ball.trail=[]; G.serveDir=d; G.serveAt=performance.now()+500; }
       function myHalfTop(){ return !G.isHost; } // guest defende o topo no modo online; na demo, me é sempre embaixo
       // Espelho do convidado: nas coordenadas do host o convidado defende o
       // gol de cima, mas na TELA dele tudo aparece espelhado — ele sempre se
@@ -422,18 +423,18 @@
       function startOnlineMatch(mid,m){
         appState="playing"; G.isHost=(m.hostId===myId);
         // posições iniciais conforme papel
-        if(G.isHost){ G.me.y=G.me.ty=H-175; G.opp.y=G.opp.ty=175; } else { G.me.y=G.me.ty=175; G.opp.y=G.opp.ty=H-175; }
+        if(G.isHost){ G.me.y=G.me.ty=H-PAD_OFF; G.opp.y=G.opp.ty=PAD_OFF; } else { G.me.y=G.me.ty=PAD_OFF; G.opp.y=G.opp.ty=H-PAD_OFF; }
         G.me.x=G.me.tx=W/2; G.opp.x=G.opp.tx=W/2;
         G.scoreMe=0; G.scoreOpp=0; G.timeLeft=m.duration||settings.duration;
-        if(G.isHost){ resetPositions(Math.random()<.5?1:-1); FB.matchesRef.child(mid).update({state:"playing",timeLeft:G.timeLeft,ball:{x:G.ball.x,y:G.ball.y,vx:0,vy:0},hostPos:{x:360,y:785},guestPos:{x:360,y:175}}); }
+        if(G.isHost){ resetPositions(Math.random()<.5?1:-1); FB.matchesRef.child(mid).update({state:"playing",timeLeft:G.timeLeft,ball:{x:G.ball.x,y:G.ball.y,vx:0,vy:0},hostPos:{x:360,y:H-PAD_OFF},guestPos:{x:360,y:PAD_OFF}}); }
         $("hud-me-name").textContent=me.name+" (você)"+(G.isHost?" • host":"");
         $("hud-opp-name").textContent=currentOpponent?currentOpponent.name:"Adversário";
-        $("game-hint").textContent= G.isHost? "Você é o host e defende o gol de BAIXO. Arraste para mover — sua física comanda a partida nos dois celulares." : "Você defende o gol de BAIXO. Arraste na metade de baixo para mover — a bola e o placar vêm do host em tempo real.";
+        $("game-hint").textContent= G.isHost? "Você defende o gol de BAIXO. Arraste para os lados para mover sua barrinha — onde a bola bate nela define o ângulo do chute!" : "Você defende o gol de BAIXO. Arraste para os lados para mover sua barrinha — onde a bola bate nela define o ângulo do chute!";
         updateHud(); resetForfeitBtn(); showScreen("game"); sndWhistle(); G.running=true; G.last=performance.now(); cancelAnimationFrame(G.raf); G.raf=requestAnimationFrame(loop);
       }
       function startMatchDemo(bot){
         G.mode="demo"; G.isHost=true; currentOpponent={id:bot.id,name:bot.name}; appState="playing"; G.scoreMe=0; G.scoreOpp=0; G.timeLeft=settings.duration; resetPositions(Math.random()<.5?1:-1); G.celebrateUntil=0;
-        $("hud-me-name").textContent=me.name+" (você)"; $("hud-opp-name").textContent=bot.name; $("game-hint").textContent="Arraste o dedo ou o mouse para mover. Você defende o gol de baixo e ataca o de cima! (treino solo contra a máquina)";
+        $("hud-me-name").textContent=me.name+" (você)"; $("hud-opp-name").textContent=bot.name; $("game-hint").textContent="Arraste para os lados para mover sua barrinha. Você defende o gol de baixo e ataca o de cima! (treino solo contra a máquina)";
         updateHud(); resetForfeitBtn(); showScreen("game"); sndWhistle(); G.running=true; G.last=performance.now(); cancelAnimationFrame(G.raf); G.raf=requestAnimationFrame(loop);
       }
       function updateHud(){ const meEl=$("hud-me-score"),opEl=$("hud-opp-score");
@@ -441,14 +442,14 @@
         if(opEl.textContent!=G.scoreOpp){ opEl.textContent=G.scoreOpp; opEl.classList.remove("pop"); void opEl.offsetWidth; opEl.classList.add("pop"); }
         const t=$("hud-timer"); t.textContent=fmtClock(G.timeLeft); t.classList.toggle("low",G.timeLeft<=10.5&&G.timeLeft>0); }
       function pointerToField(e){ const r=cv.getBoundingClientRect(); const y=(e.clientY-r.top)*(H/r.height); return {x:(e.clientX-r.left)*(W/r.width), y: viewFlip()? H-y : y}; }
-      function onPointer(e){ if(!G.running) return; const p=pointerToField(e); const iAmTop=(G.mode==="online"&&!G.isHost); G.me.tx=p.x; G.me.ty=p.y+(iAmTop?78:-78); if(AC&&AC.state==="suspended")AC.resume(); }
+      function onPointer(e){ if(!G.running) return; const p=pointerToField(e); G.me.tx=p.x; if(AC&&AC.state==="suspended")AC.resume(); }
       cv.addEventListener("pointerdown",onPointer); cv.addEventListener("pointermove",e=>{ if(e.buttons||e.pointerType==="touch") onPointer(e); });
       window.addEventListener("keydown",e=>{ G.keys[e.key.toLowerCase()]=true; if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(e.key.toLowerCase())) e.preventDefault(); });
       window.addEventListener("keyup",e=>{ G.keys[e.key.toLowerCase()]=false; });
-      function movePaddle(p,dt,maxSpeed){ const ox=p.x,oy=p.y; const dx=p.tx-p.x,dy=p.ty-p.y; const d=Math.hypot(dx,dy); const step=maxSpeed*dt; if(d>1){const s=Math.min(1,step/d); p.x+=dx*s; p.y+=dy*s;} p.vx=(p.x-ox)/Math.max(dt,.001); p.vy=(p.y-oy)/Math.max(dt,.001); }
-      function clampPaddle(p,top){ p.x=Math.max(M+p.r,Math.min(W-M-p.r,p.x)); if(top) p.y=Math.max(M+p.r,Math.min(H/2-20,p.y)); else p.y=Math.max(H/2+20,Math.min(H-M-p.r,p.y)); p.tx=Math.max(M+p.r,Math.min(W-M-p.r,p.tx)); p.ty= top? Math.max(M+p.r,Math.min(H/2-20,p.ty)) : Math.max(H/2+20,Math.min(H-M-p.r,p.ty)); }
-      function aiControl(dt,now){ const d={speed:650,chase:.11,err:26}; const b=G.ball,o=G.opp; let tx,ty; const coming=b.vy<-40||b.y<H*.55; if(coming){ let px=b.x; if(b.vy<-60){const t=(b.y-o.y)/Math.abs(b.vy); px=b.x+b.vx*Math.min(t,1.1);} tx=px+Math.sin(now/210)*d.err*.5; ty=Math.max(M+o.r+4,Math.min(b.y-6,H/2-60)); } else { tx=W/2+Math.sin(now/900)*90; ty=175; } o.tx+=(tx-o.tx)*Math.min(1,d.chase*dt*60); o.ty+=(ty-o.ty)*Math.min(1,d.chase*dt*60); movePaddle(o,dt,d.speed); clampPaddle(o,true); }
-      function keyboardControl(dt){ const sp=780*dt,k=G.keys,fl=viewFlip(); if(k["arrowleft"]||k["a"])G.me.tx-=sp; if(k["arrowright"]||k["d"])G.me.tx+=sp; if(k["arrowup"]||k["w"])G.me.ty+= fl? sp : -sp; if(k["arrowdown"]||k["s"])G.me.ty+= fl? -sp : sp; }
+      function movePaddle(p,dt,maxSpeed){ const ox=p.x; const dx=p.tx-p.x; const step=maxSpeed*dt; if(Math.abs(dx)>1) p.x+=Math.max(-step,Math.min(step,dx)); p.vx=(p.x-ox)/Math.max(dt,.001); p.vy=0; }
+      function clampPaddle(p,top){ const half=PAD_W/2; p.x=Math.max(M+half,Math.min(W-M-half,p.x)); p.tx=Math.max(M+half,Math.min(W-M-half,p.tx)); p.y=p.ty= top? PAD_OFF : H-PAD_OFF; }
+      function aiControl(dt,now){ const b=G.ball,o=G.opp; let tx; if(b.vy<-40){ const t=Math.min(1.1,(b.y-o.y)/Math.abs(b.vy)); tx=b.x+b.vx*t+Math.sin(now/240)*22; } else tx=W/2+Math.sin(now/900)*70; o.tx+=(tx-o.tx)*Math.min(1,.12*dt*60); movePaddle(o,dt,640); clampPaddle(o,true); }
+      function keyboardControl(dt){ const sp=900*dt,k=G.keys; if(k["arrowleft"]||k["a"])G.me.tx-=sp; if(k["arrowright"]||k["d"])G.me.tx+=sp; }
       // Posição do adversário prevista para a FÍSICA (só host, só online): a
       // posição do convidado chega com ~150-250 ms de atraso e ele se move a
       // até 1800 u/s — sem prever, a bola passa por dentro dele na tela
@@ -456,56 +457,23 @@
       // o avanço a 0,25 s, dentro da metade do convidado. Só a colisão usa
       // a previsão; o desenho continua na posição recebida.
       function oppHitPos(){ const o=G.opp; if(G.mode!=="online"||!G.isHost||!o.rxAt) return o; let lead;
-        // idade REAL da amostra: o convidado carimba cada posição com o
-        // relógio do servidor (serverNow), então a idade já inclui a viagem
-        // pela rede.
         if(o.rxT){ const ageS=(serverNow()-o.rxT)/1000; if(ageS>0.5) return o; lead=Math.min(Math.max(ageS,0),0.30); }
         else { const age=(performance.now()-o.rxAt)/1000; if(age>0.5) return o; lead=Math.min(age+0.06,0.25); }
-        if(lead<=0) return o;
-        // o convidado anda em direção ao alvo (tx,ty) que ele envia junto
-        // — simula esse movimento a partir da última posição recebida e PARA
-        // NO ALVO. A velocidade é a medida na amostra (não 1800 fixo): o
-        // convidado dispara e para de repente, e simular a 1800 sempre
-        // passava centenas de unidades do ponto real; sem alvo (cliente
-        // antigo), prevê só pela velocidade.
-        const tx=(typeof o.rtx==='number')?o.rtx:o.rx, ty=(typeof o.rty==='number')?o.rty:o.ry;
-        const dx=tx-o.rx, dy=ty-o.ry, d=Math.hypot(dx,dy);
-        let px=o.rx, py=o.ry;
-        const spd=Math.min(1800,Math.hypot(o.rvx||0,o.rvy||0));
-        if(d>1&&spd>0){ const s2=Math.min(1,spd*lead/d); px=o.rx+dx*s2; py=o.ry+dy*s2; }
-        else if(d<=1&&(typeof o.rtx!=='number')&&(o.rvx||o.rvy)){ px=o.rx+(o.rvx||0)*lead; py=o.ry+(o.rvy||0)*lead; }
-        return {x:Math.max(M+o.r,Math.min(W-M-o.r,px)),y:Math.max(M+o.r,Math.min(H/2-20,py)),r:o.r,vx:o.rvx||0,vy:o.rvy||0}; }
-      function hitPaddle(p,ox,oy,bonus){ const b=G.ball; const min=b.r+p.r+6+(bonus||0); // +6 de perdão; bônus p/ o adversário remoto (o lag de ~200ms erra a posição dele em dezenas de unidades)
-        // normal de contato (nx,ny): pela posição atual, ou pelo PONTO DE
-        // ENTRADA do trajeto da bola neste substep (colisão varrida — a bola
-        // não atravessa; o ponto de maior aproximação não serve, porque num
-        // golpe de frente ele cai no centro e a normal some)
-        let nx,ny;
-        const dx=b.x-p.x,dy=b.y-p.y,dist=Math.hypot(dx,dy);
-        if(dist<min){
-          if(dist===0){ const sp=Math.hypot(b.vx,b.vy)||1; nx=-b.vx/sp; ny=-b.vy/sp; }
-          else { nx=dx/dist; ny=dy/dist; }
-        } else if(ox!==undefined&&oy!==undefined){
-          const sx=b.x-ox,sy=b.y-oy,a=sx*sx+sy*sy;
-          if(a>0){
-            const fx=ox-p.x,fy=oy-p.y;
-            const bb=2*(fx*sx+fy*sy),cc=fx*fx+fy*fy-min*min;
-            if(cc<0){ // começou o substep dentro do círculo
-              if(fx===0&&fy===0){ const sp=Math.hypot(b.vx,b.vy)||1; nx=-b.vx/sp; ny=-b.vy/sp; }
-              else { const fd=Math.hypot(fx,fy); nx=fx/fd; ny=fy/fd; }
-              b.x=ox; b.y=oy;
-            } else {
-              const disc=bb*bb-4*a*cc;
-              if(disc>=0){ const t=(-bb-Math.sqrt(disc))/(2*a);
-                if(t>=0&&t<=1){ const qx=ox+sx*t,qy=oy+sy*t; nx=(qx-p.x)/min; ny=(qy-p.y)/min; b.x=qx; b.y=qy; }
-              }
-            }
-          }
-        }
-        if(nx===undefined) return;
-        const approaching=b.vx*nx+b.vy*ny;
-        if(approaching>=0){ b.x=p.x+nx*min; b.y=p.y+ny*min; return; } // sobreposição sem aproximação: só empurra para fora
-        b.x=p.x+nx*min; b.y=p.y+ny*min; const dot=b.vx*nx+b.vy*ny; b.vx-=2*dot*nx; b.vy-=2*dot*ny; b.vx+=p.vx*.75; b.vy+=p.vy*.75; const paddleSp=Math.hypot(p.vx,p.vy); const base=(360+Math.min(520,paddleSp*.42))*settings.ballSpeed,cap=980*settings.ballSpeed; let sp=Math.hypot(b.vx,b.vy); sp=Math.min(cap,Math.max(base,Math.min(sp,base*1.25))); const cur=Math.hypot(b.vx,b.vy)||1; b.vx=b.vx/cur*sp; b.vy=b.vy/cur*sp; sndBounce(); }
+        const tx=(typeof o.rtx==="number")?o.rtx:o.rx; const dx=tx-o.rx;
+        const spd=Math.min(2600,Math.abs(o.rvx||0)); let px=o.rx;
+        if(Math.abs(dx)>1&&spd>0) px=o.rx+Math.max(-spd*lead,Math.min(spd*lead,dx));
+        const half=PAD_W/2; return {x:Math.max(M+half,Math.min(W-M-half,px)),y:o.y,vx:o.rvx||0,vy:0}; }
+      function hitBar(p,isTop,bonus){ const b=G.ball,half=PAD_W/2+(bonus||0);
+        const yFace=isTop? p.y+PAD_H/2 : p.y-PAD_H/2;
+        const coming=isTop? b.vy<0 : b.vy>0; if(!coming) return;
+        const crossed=isTop? (b.y-b.r<=yFace && b.y>yFace-46) : (b.y+b.r>=yFace && b.y<yFace+46);
+        if(!crossed||Math.abs(b.x-p.x)>half+b.r) return;
+        b.y=isTop? yFace+b.r : yFace-b.r;
+        const offset=Math.max(-1,Math.min(1,(b.x-p.x)/half));
+        const speed=Math.max(430*settings.ballSpeed,Math.min(920*settings.ballSpeed,Math.hypot(b.vx,b.vy)*1.06));
+        const angle=offset*0.92;
+        b.vx=speed*Math.sin(angle)+(p.vx||0)*0.12;
+        b.vy=(isTop?1:-1)*speed*Math.cos(angle); sndBounce(); }
       function flashGoal(byMe){ sndGoal(); $("goal-flash-who").textContent= byMe? me.name+" marcou!" : (currentOpponent?currentOpponent.name:"Adversário")+" marcou!"; $("goal-flash").classList.remove("hidden"); G.celebrateUntil=performance.now()+1150; setTimeout(()=>$("goal-flash").classList.add("hidden"),1150); }
       function onGoalHostScores(scoredByHost){
         // host: converte para placar da partida
@@ -523,7 +491,16 @@
         resetPositions(bottomPlayerScored?-1:1); G.serveAt=performance.now()+1250;
         if(G.mode==="online"&&G.isHost&&currentMatchId){ writeMatchState(true); }
       }
-      function stepBall(dt){ const b=G.ball; const now=performance.now(); if(now<G.serveAt) return; if(b.vx===0&&b.vy===0){ const ang=(Math.random()*.7+.4)*(Math.random()<.5?1:-1); const sp=400*settings.ballSpeed; b.vx=Math.sin(ang)*sp; b.vy=Math.cos(ang)*sp*G.serveDir; } const sub=2,sdt=dt/sub; for(let i=0;i<sub;i++){ const px=b.x,py=b.y; b.x+=b.vx*sdt; b.y+=b.vy*sdt; const fr=Math.pow(.78,sdt); b.vx*=fr; b.vy*=fr; let sp=Math.hypot(b.vx,b.vy); const minSp=300*settings.ballSpeed; if(sp>0&&sp<minSp){ b.vx=b.vx/sp*minSp; b.vy=b.vy/sp*minSp; sp=minSp; } if(b.x<M+b.r){b.x=M+b.r;b.vx=Math.abs(b.vx);sndBounce()} if(b.x>W-M-b.r){b.x=W-M-b.r;b.vx=-Math.abs(b.vx);sndBounce()} const inMouth=Math.abs(b.x-W/2)<goalHalf()-4; if(b.y-b.r<=M){ if(inMouth){ if(b.y<M-4){ onGoal(true); return; } } else { b.y=M+b.r; b.vy=Math.abs(b.vy); sndBounce(); } } if(b.y+b.r>=H-M){ if(inMouth){ if(b.y>H-M+4){ onGoal(false); return; } } else { b.y=H-M-b.r; b.vy=-Math.abs(b.vy); sndBounce(); } } hitPaddle(G.me,px,py); hitPaddle(oppHitPos(),px,py,(G.mode==="online"&&G.isHost)?60:0); } b.trail.unshift({x:b.x,y:b.y}); if(b.trail.length>9)b.trail.pop(); }
+      function stepBall(dt){ const b=G.ball; const now=performance.now(); if(now<G.serveAt) return;
+        if(b.vx===0&&b.vy===0){ const ang=Math.random()*.7-.35; const sp=430*settings.ballSpeed; b.vx=Math.sin(ang)*sp; b.vy=Math.cos(ang)*sp*G.serveDir; }
+        const sub=3,sdt=dt/sub;
+        for(let i=0;i<sub;i++){ b.x+=b.vx*sdt; b.y+=b.vy*sdt;
+          if(b.x<M+b.r){b.x=M+b.r;b.vx=Math.abs(b.vx);sndBounce()}
+          if(b.x>W-M-b.r){b.x=W-M-b.r;b.vx=-Math.abs(b.vx);sndBounce()}
+          hitBar(G.me,false); hitBar(oppHitPos(),true,(G.mode==="online"&&G.isHost)?46:0);
+          if(b.y<-b.r*2){ onGoal(true); return; }
+          if(b.y>H+b.r*2){ onGoal(false); return; } }
+        b.trail.unshift({x:b.x,y:b.y}); if(b.trail.length>9)b.trail.pop(); }
       function writeMatchState(force){
         if(!FB.db||!currentMatchId||!G.isHost) return; const now=performance.now(); if(!force&&now-G.lastWrite<33) return; G.lastWrite=now;
         const m=G.match||{}; const scoreHost=G.scoreMe, scoreGuest=G.scoreOpp; // host: me=host
@@ -573,7 +550,7 @@
         if(!celebrating){
           keyboardControl(dt);
           const iAmTop=(G.mode==="online"&&!G.isHost);
-          movePaddle(G.me,dt,1800); clampPaddle(G.me,iAmTop);
+          movePaddle(G.me,dt,2600); clampPaddle(G.me,iAmTop);
           if(G.mode==="demo"){ aiControl(dt,now); stepBall(dt); G.timeLeft-=dt; if(G.timeLeft<=0){ G.timeLeft=0; updateHud(); draw(now); finishDemo(false); return; } }
           else if(G.isHost){ stepBall(dt); G.timeLeft-=dt; writeMatchState(false); if(G.timeLeft<=0){ G.timeLeft=0; updateHud(); draw(now); finishOnlineByHost(false); return; } }
           else { // guest: predição local só do próprio jogador; bola vem do Firebase
@@ -586,14 +563,26 @@
         smoothRemote(dt,now); updateHud(); draw(now); G.raf=requestAnimationFrame(loop);
       }
       function drawNet(y,flip){ const gw=goalHalf(); ctx.save(); ctx.fillStyle="rgba(255,255,255,.16)"; ctx.fillRect(W/2-gw,flip?y:y-M+6,gw*2,M-6); ctx.strokeStyle="rgba(255,255,255,.32)"; ctx.lineWidth=1.5; for(let x=W/2-gw+14;x<W/2+gw;x+=14){ctx.beginPath();ctx.moveTo(x,flip?y:y-M+6);ctx.lineTo(x,flip?y+M-6:y);ctx.stroke()} for(let i=8;i<M;i+=9){ctx.beginPath();ctx.moveTo(W/2-gw,flip?y+i:y-i);ctx.lineTo(W/2+gw,flip?y+i:y-i);ctx.stroke()} ctx.restore(); }
-      function drawPlayer(p,color,label){ ctx.save(); ctx.shadowColor="rgba(0,0,0,.35)"; ctx.shadowBlur=12; ctx.shadowOffsetY=4; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fillStyle=color; ctx.fill(); ctx.shadowColor="transparent"; ctx.shadowBlur=0; ctx.shadowOffsetY=0; ctx.lineWidth=3.5; ctx.strokeStyle="#fff"; ctx.stroke(); ctx.beginPath(); ctx.arc(p.x,p.y,p.r-11,0,Math.PI*2); ctx.fillStyle="rgba(255,255,255,.22)"; ctx.fill(); ctx.fillStyle="#fff"; ctx.font="800 21px 'Public Sans',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(label,p.x,p.y+1); ctx.restore(); }
-      function draw(now){ for(let i=0;i<6;i++){ ctx.fillStyle=i%2?"#188240":"#1b8a47"; ctx.fillRect(0,(H/6)*i,W,H/6+1);} ctx.fillStyle="#0d5c2d"; ctx.fillRect(0,0,W,M-4); ctx.fillRect(0,H-M+4,W,M); drawNet(M-4,false); drawNet(H-M+4,true); ctx.fillStyle="#fff"; [W/2-goalHalf(),W/2+goalHalf()].forEach(x=>{ctx.beginPath();ctx.arc(x,M,8,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(x,H-M,8,0,Math.PI*2);ctx.fill();}); ctx.strokeStyle="rgba(255,255,255,.88)"; ctx.lineWidth=3; ctx.strokeRect(M,M,W-2*M,H-2*M); ctx.beginPath(); ctx.moveTo(M,H/2); ctx.lineTo(W-M,H/2); ctx.stroke(); ctx.beginPath(); ctx.arc(W/2,H/2,104,0,Math.PI*2); ctx.stroke(); ctx.fillStyle="rgba(255,255,255,.92)"; ctx.beginPath(); ctx.arc(W/2,H/2,6,0,Math.PI*2); ctx.fill(); ctx.strokeRect(W/2-175,M,350,118); ctx.strokeRect(W/2-175,H-M-118,350,118); ctx.strokeStyle="#bef264"; ctx.lineWidth=6; ctx.beginPath(); ctx.moveTo(W/2-goalHalf(),M); ctx.lineTo(W/2+goalHalf(),M); ctx.stroke(); ctx.beginPath(); ctx.moveTo(W/2-goalHalf(),H-M); ctx.lineTo(W/2+goalHalf(),H-M); ctx.stroke(); const b=G.ball; const by=vy(b.y); b.trail.forEach((t,i)=>{ctx.beginPath();ctx.arc(t.x,vy(t.y),b.r*(1-i/12),0,Math.PI*2);ctx.fillStyle="rgba(255,255,255,"+(0.13-i*0.014)+")";ctx.fill();}); drawPlayer({...G.opp,y:vy(G.opp.y)},"#2563eb",initials(currentOpponent?currentOpponent.name:"?")); drawPlayer({...G.me,y:vy(G.me.y)},"#65a30d",initials(me.name||"?")); ctx.save(); ctx.beginPath(); ctx.arc(b.x,by,b.r*1.9,0,Math.PI*2); ctx.fillStyle="rgba(255,255,255,.10)"; ctx.fill(); ctx.beginPath(); ctx.arc(b.x,by,b.r,0,Math.PI*2); ctx.fillStyle="#fff"; ctx.fill(); ctx.lineWidth=2.5; ctx.strokeStyle="#14532d"; ctx.stroke(); ctx.fillStyle="#111"; ctx.beginPath(); ctx.arc(b.x,by,4.6,0,Math.PI*2); ctx.fill(); [[-8,-6],[8,-6],[0,9],[-9,5],[9,5]].forEach(o=>{ctx.beginPath();ctx.arc(b.x+o[0],by-o[1],2.6,0,Math.PI*2);ctx.fill();}); ctx.restore(); if(performance.now()<G.serveAt&&appState==="playing"){ ctx.fillStyle="rgba(255,255,255,.85)"; ctx.font="700 24px 'Public Sans',sans-serif"; ctx.textAlign="center"; ctx.fillText("Saída…",W/2,H/2-140); } }
-
-      /* ============ VIGIA: adversário saiu no meio da partida? ============
-         A presença (jogadores/{id}) some na hora quando o adversário fecha a
-         aba (onDisconnect) ou fica velha quando perde a conexão (sem heartbeat).
-         Se isso acontece durante a partida, quem ficou vence — e é avisado. */
-      let oppSeenAlive=false, matchStartedAt=0;
+      function drawBar(p,color,label){ const y=vy(p.y); ctx.save(); ctx.shadowColor=color; ctx.shadowBlur=18; ctx.fillStyle=color;
+        const x=p.x-PAD_W/2,yy=y-PAD_H/2,r=PAD_H/2; ctx.beginPath(); ctx.moveTo(x+r,yy); ctx.arcTo(x+PAD_W,yy,x+PAD_W,yy+PAD_H,r); ctx.arcTo(x+PAD_W,yy+PAD_H,x,yy+PAD_H,r); ctx.arcTo(x,yy+PAD_H,x,yy,r); ctx.arcTo(x,yy,x+PAD_W,yy,r); ctx.closePath(); ctx.fill();
+        ctx.shadowBlur=0; ctx.lineWidth=3; ctx.strokeStyle="#fff"; ctx.stroke();
+        ctx.fillStyle="#fff"; ctx.font="800 19px 'Public Sans',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(label,p.x,y+1); ctx.restore(); }
+      function draw(now){ for(let i=0;i<6;i++){ ctx.fillStyle=i%2?"#188240":"#1b8a47"; ctx.fillRect(0,(H/6)*i,W,H/6+1);}
+        ctx.strokeStyle="rgba(255,255,255,.88)"; ctx.lineWidth=3; ctx.strokeRect(M,M,W-2*M,H-2*M);
+        ctx.beginPath(); ctx.moveTo(M,H/2); ctx.lineTo(W-M,H/2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(W/2,H/2,104,0,Math.PI*2); ctx.stroke();
+        ctx.fillStyle="rgba(255,255,255,.92)"; ctx.beginPath(); ctx.arc(W/2,H/2,6,0,Math.PI*2); ctx.fill();
+        ctx.strokeStyle="#bef264"; ctx.lineWidth=7; ctx.beginPath(); ctx.moveTo(M,M); ctx.lineTo(W-M,M); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(M,H-M); ctx.lineTo(W-M,H-M); ctx.stroke();
+        const b=G.ball,by=vy(b.y);
+        b.trail.forEach((t,i)=>{ctx.beginPath();ctx.arc(t.x,vy(t.y),b.r*(1-i/12),0,Math.PI*2);ctx.fillStyle="rgba(255,255,255,"+(0.13-i*0.014)+")";ctx.fill();});
+        drawBar(G.opp,"#2563eb",initials(currentOpponent?currentOpponent.name:"?"));
+        drawBar(G.me,"#e30613",initials(me.name||"?"));
+        ctx.save(); ctx.beginPath(); ctx.arc(b.x,by,b.r*1.9,0,Math.PI*2); ctx.fillStyle="rgba(255,255,255,.10)"; ctx.fill();
+        ctx.beginPath(); ctx.arc(b.x,by,b.r,0,Math.PI*2); ctx.fillStyle="#fff"; ctx.fill(); ctx.lineWidth=2.5; ctx.strokeStyle="#14532d"; ctx.stroke();
+        ctx.fillStyle="#111"; ctx.beginPath(); ctx.arc(b.x,by,4.6,0,Math.PI*2); ctx.fill();
+        [[-8,-6],[8,-6],[0,9],[-9,5],[9,5]].forEach(o=>{ctx.beginPath();ctx.arc(b.x+o[0],by-o[1],2.6,0,Math.PI*2);ctx.fill();}); ctx.restore();
+        if(performance.now()<G.serveAt&&appState==="playing"){ ctx.fillStyle="rgba(255,255,255,.85)"; ctx.font="700 24px 'Public Sans',sans-serif"; ctx.textAlign="center"; ctx.fillText("Saída…",W/2,H/2-140); } }
       function checkOpponentPresence(){
         if(!FB.db||!FB.connected||!currentMatchId||G.finishedHandled||!currentOpponent) return;
         if(appState!=="playing"&&appState!=="countdown") return;
