@@ -388,7 +388,7 @@
       const cv=$("field"),ctx=cv.getContext("2d"); const W=720,H=960,M=30;
       const G={running:false,raf:0,last:0,timeLeft:120,celebrateUntil:0,serveAt:0,serveDir:1,scoreMe:0,scoreOpp:0,ball:{x:W/2,y:H/2,vx:0,vy:0,r:16,trail:[]},me:{x:W/2,y:H-175,tx:W/2,ty:H-175,vx:0,vy:0,r:34},opp:{x:W/2,y:175,tx:W/2,ty:175,vx:0,vy:0,r:34,rx:W/2,ry:175,rvx:0,rvy:0,rxAt:0,rxT:0,rtx:W/2,rty:175,rtvx:0,rtvy:0},keys:{},isHost:true,mode:"demo",lastWrite:0,lastGuestWrite:0,lastGuestTx:0,lastGuestTy:0,match:null,finishedHandled:false};
       const goalHalf=()=> (420*settings.goalSize)/2;
-      const PAD_W=198,PAD_H=22,PAD_OFF=92; // barrinhas estilo tutu_gol (campo virado p/ celular em pé)
+      const PAD_W=222,PAD_H=22,PAD_OFF=92; // barrinhas estilo tutu_gol (campo virado p/ celular em pé)
       function resizeCanvas(){ const r=cv.getBoundingClientRect(); if(!r.width) return; const dpr=Math.min(2,window.devicePixelRatio||1); const w=Math.round(r.width*dpr),h=Math.round(r.width*4/3*dpr); if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; } ctx.setTransform(w/W,0,0,h/H,0,0); }
       window.addEventListener("resize",resizeCanvas); window.addEventListener("orientationchange",()=>setTimeout(resizeCanvas,200));
       function resetPositions(d){ G.me.x=G.me.tx=W/2; G.me.y=G.me.ty= G.isHost? H-PAD_OFF:PAD_OFF; G.me.vx=G.me.vy=0; G.opp.x=G.opp.tx=W/2; G.opp.y=G.opp.ty= G.isHost?PAD_OFF:H-PAD_OFF; G.opp.vx=G.opp.vy=0; G.opp.rx=G.opp.x; G.opp.ry=G.opp.y; G.opp.rvx=G.opp.rvy=0; G.opp.rxAt=0; G.opp.rxT=0; G.opp.rtx=G.opp.x; G.opp.rty=G.opp.y; G.opp.rtvx=G.opp.rtvy=0; G.ball.x=W/2; G.ball.y=H/2; G.ball.vx=0; G.ball.vy=0; G.ball.trail=[]; G.serveDir=d; G.serveAt=performance.now()+500; }
@@ -486,12 +486,12 @@
       // a previsão; o desenho continua na posição recebida.
       function oppHitPos(){ const o=G.opp; if(G.mode!=="online"||!G.isHost) return o;
         const tx=(typeof o.rtx==="number")?o.rtx:o.x;
-        const px=o.x+Math.max(-130,Math.min(130,tx-o.x));
+        const px=o.x+Math.max(-230,Math.min(230,tx-o.x));
         const half=PAD_W/2; return {x:Math.max(M+half,Math.min(W-M-half,px)),y:o.y,vx:o.rvx||0,vy:0}; }
       function hitBar(p,isTop,bonus){ const b=G.ball,half=PAD_W/2+(bonus||0);
         const yFace=isTop? p.y+PAD_H/2 : p.y-PAD_H/2;
         const coming=isTop? b.vy<0 : b.vy>0; if(!coming) return;
-        const crossed=isTop? (b.y-b.r<=yFace+10 && b.y>yFace-62) : (b.y+b.r>=yFace-10 && b.y<yFace+62);
+        const crossed=isTop? (b.y-b.r<=yFace+10 && b.y>yFace-88) : (b.y+b.r>=yFace-10 && b.y<yFace+88);
         if(!crossed||Math.abs(b.x-p.x)>half+b.r) return;
         b.y=isTop? yFace+b.r : yFace-b.r;
         const offset=Math.max(-1,Math.min(1,(b.x-p.x)/half));
@@ -522,7 +522,7 @@
         for(let i=0;i<sub;i++){ b.x+=b.vx*sdt; b.y+=b.vy*sdt;
           if(b.x<M+b.r){b.x=M+b.r;b.vx=Math.abs(b.vx);sndBounce()}
           if(b.x>W-M-b.r){b.x=W-M-b.r;b.vx=-Math.abs(b.vx);sndBounce()}
-          hitBar(G.me,false); hitBar(oppHitPos(),true,(G.mode==="online"&&G.isHost)?24:10);
+          hitBar(G.me,false,14); hitBar(oppHitPos(),true,(G.mode==="online"&&G.isHost)?46:14);
           const inMouth=Math.abs(b.x-W/2)<goalHalf()-4;
           if(b.y-b.r<=M){ if(inMouth){ if(b.y<M-14){ onGoal(true); return; } } else { b.y=M+b.r; b.vy=Math.abs(b.vy); sndBounce(); } }
           if(b.y+b.r>=H-M){ if(inMouth){ if(b.y>H-M+14){ onGoal(false); return; } } else { b.y=H-M-b.r; b.vy=-Math.abs(b.vy); sndBounce(); } } }
@@ -581,7 +581,7 @@
           else if(G.isHost){ stepBall(dt); G.timeLeft-=dt; writeMatchState(false); if(G.timeLeft<=0){ G.timeLeft=0; updateHud(); draw(now); finishOnlineByHost(false); return; } }
           else { // guest: predição local só do próprio jogador; bola vem do Firebase
             writeGuestPos();
-            const gb=G.ball; if(gb.vy<0&&Math.abs(gb.x-G.me.x)<=PAD_W/2+gb.r+8&&gb.y-gb.r<=G.me.y+PAD_H/2+8&&gb.y>G.me.y-80){ gb.y=G.me.y+PAD_H/2+gb.r; gb.vy=Math.abs(gb.vy); if(G.ballSnap){G.ballSnap.y=gb.y;G.ballSnap.vy=gb.vy;G.ballSnap.at=now;} sndBounce(); }
+            const gb=G.ball; if(gb.vy<0&&Math.abs(gb.x-G.me.x)<=PAD_W/2+gb.r+22&&gb.y-gb.r<=G.me.y+PAD_H/2+8&&gb.y>G.me.y-80){ gb.y=G.me.y+PAD_H/2+gb.r; gb.vy=Math.abs(gb.vy); if(G.ballSnap){G.ballSnap.y=gb.y;G.ballSnap.vy=gb.vy;G.ballSnap.at=now;} sndBounce(); }
             // trilha local da bola a partir dos snapshots
             G.ball.trail.unshift({x:G.ball.x,y:G.ball.y}); if(G.ball.trail.length>9)G.ball.trail.pop();
             if(G.match&&typeof G.match.timeLeft==="number") G.timeLeft=G.match.timeLeft;
