@@ -206,6 +206,19 @@
         // desafios para mim
         FB.challengesRef.on("value",s=>{
           const all=s.val()||{};
+          // revanche cruzada: os dois desafiaram um ao outro — um mantém, o outro aceita
+          if(outgoingChallengeId&&!currentMatchId){
+            for(const [cid,ch] of Object.entries(all)){
+              if(ch.para===myId&&ch.estado==="pending"&&currentOpponent&&ch.de===currentOpponent.id&&myId>ch.de){
+                const mine=outgoingChallengeId; outgoingChallengeId=null; closeModal("modal-outgoing");
+                FB.challengesRef.child(mine).update({estado:"cancelled"});
+                acceptedChallengeId=cid; FB.challengesRef.child(cid).update({estado:"accepted"});
+                toast("Revanche aceita! Criando a partida…");
+                setTimeout(async ()=>{ if(acceptedChallengeId===cid&&!currentMatchId){ try{ const snap=await FB.challengesRef.child(cid).once("value"); const cur=snap.val(); if(cur&&cur.matchId){ acceptedChallengeId=null; joinMatch(cur.matchId,false); return; } }catch(e){} createMatch(ch.de,ch.deNome,cid); } },6000);
+                break;
+              }
+            }
+          }
           // incoming pending
           if(appState==="lobby"&&!anyModalOpen()&&!currentMatchId){
             for(const [cid,ch] of Object.entries(all)){
@@ -225,7 +238,7 @@
       }
       function fbJoinPresence(){
         if(!FB.db||!me.name) return;
-        FB.myRef.set({nome:me.name,status:"idle",vitorias:me.wins||0,lastSeen:firebase.database.ServerValue.TIMESTAMP});
+        FB.myRef.update({nome:me.name,lastSeen:firebase.database.ServerValue.TIMESTAMP}); if(!currentMatchId) FB.myRef.update({status:"idle"});
         FB.myRef.onDisconnect().remove();
         clearInterval(FB._hb); FB._hb=setInterval(()=>{ if(FB.db&&me.name) FB.myRef.update({lastSeen:firebase.database.ServerValue.TIMESTAMP}); },10000);
       }
@@ -332,7 +345,7 @@
           currentOpponent={id:ch.de, name:ch.deNome};
           toast("Você aceitou! Criando a partida…");
           // fallback: se em 6s o host não criar, o convidado cria como segurança
-          setTimeout(()=>{ if(acceptedChallengeId===ch.id&&!currentMatchId){ createMatch(ch.de, ch.deNome, ch.id); } },6000);
+          setTimeout(async ()=>{ if(acceptedChallengeId===ch.id&&!currentMatchId){ try{ const snap=await FB.challengesRef.child(ch.id).once("value"); const cur=snap.val(); if(cur&&cur.matchId){ acceptedChallengeId=null; joinMatch(cur.matchId,false); return; } }catch(e){} createMatch(ch.de, ch.deNome, ch.id); } },6000);
         }
       });
       $("btn-decline").addEventListener("click",()=>{ closeModal("modal-incoming"); sndClick(); if(FB.db&&incomingChallenge){ FB.challengesRef.child(incomingChallenge.id).update({estado:"declined"}); toast("Você recusou o desafio de "+incomingChallenge.deNome+"."); incomingChallenge=null; } });
@@ -350,6 +363,7 @@
         // Busca o desafio para saber papéis corretos
         let ch=null; try{ const snap=await FB.challengesRef.child(challengeId).once("value"); ch=snap.val(); }catch(e){}
         if(ch){ hostId=ch.de; hostName=ch.deNome; guestId=ch.para; guestName=ch.paraNome; } else { hostId=myId; hostName=me.name; guestId=otherId; guestName=otherName; }
+        outgoingChallengeId=null; acceptedChallengeId=null;
         await mRef.set({hostId,hostName,guestId,guestName,state:"countdown",startAt,duration:settings.duration,ballSpeed:settings.ballSpeed,goalSize:settings.goalSize,scoreHost:0,scoreGuest:0,ball:{x:360,y:480,vx:0,vy:0},hostPos:{x:360,y:H-PAD_OFF},guestPos:{x:360,y:PAD_OFF},timeLeft:settings.duration,createdAt:firebase.database.ServerValue.TIMESTAMP});
         if(challengeId) await FB.challengesRef.child(challengeId).update({matchId:mid,estado:"accepted"});
         joinMatch(mid, hostId===myId);
@@ -388,8 +402,8 @@
       function startDemoCountdown(bot){ currentOpponent={id:bot.id,name:bot.name}; bot.status="playing"; startCountdownUI(bot.name, Date.now()+5000, ()=> startMatchDemo(bot)); }
       function startCountdownUI(oppName, startAtMs, onDone){
         appState="countdown"; $("count-vs").textContent=me.name+"  ×  "+oppName; openModal("modal-countdown");
-        let lastShown=null;
-        const iv=setInterval(()=>{ const remain=Math.ceil((startAtMs-serverNow())/1000); if(remain!==lastShown&&remain>0){ lastShown=remain; const el=$("count-num"); el.textContent=remain; el.style.fontSize=""; el.style.animation="none"; void el.offsetWidth; el.style.animation=""; sndCount(false); } if(serverNow()>=startAtMs){ clearInterval(iv); const el=$("count-num"); el.textContent="VALENDO!"; el.style.fontSize="clamp(3rem,13vw,5.5rem)"; sndCount(true); setTimeout(()=>{ closeModal("modal-countdown"); el.style.fontSize=""; onDone&&onDone(); },550); } },120);
+        let lastShown=null; clearInterval(window.__countIv);
+        const iv=window.__countIv=setInterval(()=>{ const remain=Math.ceil((startAtMs-serverNow())/1000); if(remain!==lastShown&&remain>0){ lastShown=remain; const el=$("count-num"); el.textContent=remain; el.style.fontSize=""; el.style.animation="none"; void el.offsetWidth; el.style.animation=""; sndCount(false); } if(serverNow()>=startAtMs){ clearInterval(iv); const el=$("count-num"); el.textContent="VALENDO!"; el.style.fontSize="clamp(3rem,13vw,5.5rem)"; sndCount(true); setTimeout(()=>{ closeModal("modal-countdown"); el.style.fontSize=""; onDone&&onDone(); },550); } },120);
       }
 
       // Convidado: a posição do próprio jogador é local (toque). O eco do Firebase
@@ -406,7 +420,8 @@
         lastGuestSnapAt=performance.now();
         return true;
       }
-      function joinMatch(mid, iAmHost){
+      let joinedMatchId=null;
+      function joinMatch(mid, iAmHost){ if(joinedMatchId===mid) return; joinedMatchId=mid;
         currentMatchId=mid; G.mode="online"; G.isHost=iAmHost; G.finishedHandled=false; oppSeenAlive=true; matchStartedAt=Date.now();
         setMyStatus("in-match");
         const mRef=FB.matchesRef.child(mid);
@@ -433,7 +448,7 @@
           if(appState==="playing") updateHud();
         });
       }
-      function startOnlineMatch(mid,m){ if(appState==="playing"&&G.running) return;
+      function startOnlineMatch(mid,m){ if(appState==="playing"&&G.running) return; if(appState==="result"||G.finishedHandled) return;
         appState="playing"; closeModal("modal-countdown"); closeModal("modal-outgoing"); closeModal("modal-incoming"); G.isHost=(m.hostId===myId);
         // posições iniciais conforme papel
         if(G.isHost){ G.me.y=G.me.ty=H-PAD_OFF; G.opp.y=G.opp.ty=PAD_OFF; } else { G.me.y=G.me.ty=PAD_OFF; G.opp.y=G.opp.ty=H-PAD_OFF; }
@@ -476,7 +491,7 @@
       function hitBar(p,isTop,bonus){ const b=G.ball,half=PAD_W/2+(bonus||0);
         const yFace=isTop? p.y+PAD_H/2 : p.y-PAD_H/2;
         const coming=isTop? b.vy<0 : b.vy>0; if(!coming) return;
-        const crossed=isTop? (b.y-b.r<=yFace+10 && b.y>yFace-95) : (b.y+b.r>=yFace-10 && b.y<yFace+95);
+        const crossed=isTop? (b.y-b.r<=yFace+10 && b.y>yFace-62) : (b.y+b.r>=yFace-10 && b.y<yFace+62);
         if(!crossed||Math.abs(b.x-p.x)>half+b.r) return;
         b.y=isTop? yFace+b.r : yFace-b.r;
         const offset=Math.max(-1,Math.min(1,(b.x-p.x)/half));
@@ -507,7 +522,7 @@
         for(let i=0;i<sub;i++){ b.x+=b.vx*sdt; b.y+=b.vy*sdt;
           if(b.x<M+b.r){b.x=M+b.r;b.vx=Math.abs(b.vx);sndBounce()}
           if(b.x>W-M-b.r){b.x=W-M-b.r;b.vx=-Math.abs(b.vx);sndBounce()}
-          hitBar(G.me,false); hitBar(oppHitPos(),true,(G.mode==="online"&&G.isHost)?52:14);
+          hitBar(G.me,false); hitBar(oppHitPos(),true,(G.mode==="online"&&G.isHost)?24:10);
           const inMouth=Math.abs(b.x-W/2)<goalHalf()-4;
           if(b.y-b.r<=M){ if(inMouth){ if(b.y<M-14){ onGoal(true); return; } } else { b.y=M+b.r; b.vy=Math.abs(b.vy); sndBounce(); } }
           if(b.y+b.r>=H-M){ if(inMouth){ if(b.y>H-M+14){ onGoal(false); return; } } else { b.y=H-M-b.r; b.vy=-Math.abs(b.vy); sndBounce(); } } }
@@ -566,7 +581,7 @@
           else if(G.isHost){ stepBall(dt); G.timeLeft-=dt; writeMatchState(false); if(G.timeLeft<=0){ G.timeLeft=0; updateHud(); draw(now); finishOnlineByHost(false); return; } }
           else { // guest: predição local só do próprio jogador; bola vem do Firebase
             writeGuestPos();
-            const gb=G.ball; if(gb.vy<0&&Math.abs(gb.x-G.me.x)<=PAD_W/2+gb.r+18&&gb.y-gb.r<=G.me.y+PAD_H/2+8&&gb.y>G.me.y-80){ gb.y=G.me.y+PAD_H/2+gb.r; gb.vy=Math.abs(gb.vy); if(G.ballSnap){G.ballSnap.y=gb.y;G.ballSnap.vy=gb.vy;G.ballSnap.at=now;} sndBounce(); }
+            const gb=G.ball; if(gb.vy<0&&Math.abs(gb.x-G.me.x)<=PAD_W/2+gb.r+8&&gb.y-gb.r<=G.me.y+PAD_H/2+8&&gb.y>G.me.y-80){ gb.y=G.me.y+PAD_H/2+gb.r; gb.vy=Math.abs(gb.vy); if(G.ballSnap){G.ballSnap.y=gb.y;G.ballSnap.vy=gb.vy;G.ballSnap.at=now;} sndBounce(); }
             // trilha local da bola a partir dos snapshots
             G.ball.trail.unshift({x:G.ball.x,y:G.ball.y}); if(G.ball.trail.length>9)G.ball.trail.pop();
             if(G.match&&typeof G.match.timeLeft==="number") G.timeLeft=G.match.timeLeft;
@@ -651,7 +666,7 @@
         let winnerId=null; if(iForfeited) winnerId=currentOpponent?currentOpponent.id:null; else if(G.scoreMe>G.scoreOpp) winnerId=myId; else if(G.scoreOpp>G.scoreMe) winnerId=currentOpponent?currentOpponent.id:null;
         FB.matchesRef.child(currentMatchId).update({state:"finished",finishReason:iForfeited?"forfeit":"time",winnerId,scoreHost:G.scoreMe,scoreGuest:G.scoreOpp,timeLeft:0});
       }
-      function handleOnlineFinished(m){
+      function handleOnlineFinished(m){ clearInterval(window.__countIv); closeModal("modal-countdown");
         G.running=false; cancelAnimationFrame(G.raf); sndWhistle();
         const myScore=G.isHost?(m.scoreHost||0):(m.scoreGuest||0); const opScore=G.isHost?(m.scoreGuest||0):(m.scoreHost||0); G.scoreMe=myScore; G.scoreOpp=opScore;
         const oppName=currentOpponent?currentOpponent.name:"Adversário"; let title,text;
@@ -663,7 +678,7 @@
         else if(myScore<opScore){ title="Derrota"; text=oppName+" venceu por "+opScore+" × "+myScore+". Chame a revanche!"; }
         else { title="Empate!"; text="Tudo igual: "+myScore+" × "+opScore+" contra "+oppName+". Que tal uma revanche?"; }
         // host grava a vitória no ranking uma única vez
-        if(G.isHost&&m.winnerId&&!m.winRecorded&&FB.db){ FB.playersRef.child(m.winnerId).child("vitorias").transaction(v=>(v||0)+1); if(m.winnerId===myId) me.wins++; try{ FB.matchesRef.child(currentMatchId).update({winRecorded:true}); }catch(e){} }
+        if(G.isHost&&m.winnerId&&!m.winRecorded&&FB.db){ FB.playersRef.child(m.winnerId).child("vitorias").transaction(v=>(v||0)+1); try{ FB.matchesRef.child(currentMatchId).update({winRecorded:true}); }catch(e){} }
         if(FB.db) setMyStatus("idle");
         appState="result"; $("result-title").textContent=title; $("result-score").textContent=me.name+"  "+myScore+" × "+opScore+"  "+oppName; $("result-text").textContent=text; showScreen("result");
         // limpa listener da partida ao sair da tela é feito no voltar
@@ -679,7 +694,7 @@
       $("btn-rematch").addEventListener("click",()=>{ sndClick(); if(G.mode==="online"&&currentOpponent){ // revanche = novo desafio real
           const target={id:currentOpponent.id,name:currentOpponent.name}; cleanupMatch(); enterLobby(); setTimeout(()=>sendChallenge(target),350);
         } else if(currentOpponent){ const bot=bots.find(b=>b.id===currentOpponent.id)||{id:currentOpponent.id,name:currentOpponent.name,status:"idle"}; cleanupMatch(); startDemoCountdown(bot); } });
-      function cleanupMatch(){ if(FB.db&&currentMatchId){ try{FB.matchesRef.child(currentMatchId).off()}catch(e){} } currentMatchId=null; G.match=null; G.finishedHandled=false; if(FB.db) setMyStatus("idle"); }
+      function cleanupMatch(){ joinedMatchId=null; if(FB.db&&currentMatchId){ try{FB.matchesRef.child(currentMatchId).off()}catch(e){} } currentMatchId=null; G.match=null; G.finishedHandled=false; if(FB.db) setMyStatus("idle"); }
       $("btn-back-lobby").addEventListener("click",()=>{ sndClick(); cleanupMatch(); currentOpponent=null; enterLobby(); });
       $("btn-exit").addEventListener("click",()=>{ sndClick(); cleanupMatch(); fbLeave(); currentOpponent=null; appState="login"; showScreen("login"); });
       window.addEventListener("beforeunload",()=>{ fbLeave(); });
