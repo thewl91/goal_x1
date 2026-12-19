@@ -429,7 +429,7 @@
           // placar/tempo vindos do host
           const myScore= G.isHost? (m.scoreHost||0):(m.scoreGuest||0); const opScore= G.isHost? (m.scoreGuest||0):(m.scoreHost||0);
           if(G.scoreMe!==myScore||G.scoreOpp!==opScore){ const wasMe=G.scoreMe, wasOpp=G.scoreOpp; G.scoreMe=myScore; G.scoreOpp=opScore; if(appState==="playing"&&(myScore>wasMe||opScore>wasOpp)) flashGoal(myScore>wasMe); }
-          G.timeLeft=(typeof m.timeLeft==="number")? m.timeLeft : G.timeLeft;
+          if(!G.isHost&&typeof m.timeLeft==="number") G.timeLeft=m.timeLeft; // host manda no relógio; não relê o próprio valor
           if(appState==="playing") updateHud();
         });
       }
