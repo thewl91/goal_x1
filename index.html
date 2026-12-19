@@ -414,9 +414,14 @@
           // oponente
           const oppName= iAmHost? m.guestName : m.hostName; currentOpponent={id: iAmHost? m.guestId:m.hostId, name:oppName};
           if(m.state==="countdown"&&appState!=="countdown"&&appState!=="playing"){
-            startCountdownUI(oppName, m.startAt, ()=> startOnlineMatch(mid,m));
+            if(serverNow()>=m.startAt-300){ startOnlineMatch(mid,m); }
+            else startCountdownUI(oppName, m.startAt, ()=> startOnlineMatch(mid,m));
           }
-          if(m.state==="playing"&&appState==="countdown"){ /* countdown UI chama startOnlineMatch */ }
+          // se o convidado só descobriu a partida depois que ela já começou,
+          // entra direto (antes ficava parado na sala enquanto o host jogava)
+          if(m.state==="playing"&&appState!=="playing"&&appState!=="countdown"){
+            startOnlineMatch(mid,m);
+          }
           if(m.state==="finished"&&!G.finishedHandled){ G.finishedHandled=true; handleOnlineFinished(m); }
           // guest: atualiza render a partir do snapshot
           if(!G.isHost&&m.ball){ G.ballSnap={x:m.ball.x,y:m.ball.y,vx:m.ball.vx||0,vy:m.ball.vy||0,at:performance.now()}; G.ball.vx=m.ball.vx||0; G.ball.vy=m.ball.vy||0; if(Math.hypot(m.ball.x-G.ball.x,m.ball.y-G.ball.y)>300){ G.ball.x=m.ball.x; G.ball.y=m.ball.y; } }
@@ -428,8 +433,8 @@
           if(appState==="playing") updateHud();
         });
       }
-      function startOnlineMatch(mid,m){
-        appState="playing"; G.isHost=(m.hostId===myId);
+      function startOnlineMatch(mid,m){ if(appState==="playing"&&G.running) return;
+        appState="playing"; closeModal("modal-countdown"); closeModal("modal-outgoing"); closeModal("modal-incoming"); G.isHost=(m.hostId===myId);
         // posições iniciais conforme papel
         if(G.isHost){ G.me.y=G.me.ty=H-PAD_OFF; G.opp.y=G.opp.ty=PAD_OFF; } else { G.me.y=G.me.ty=PAD_OFF; G.opp.y=G.opp.ty=H-PAD_OFF; }
         G.me.x=G.me.tx=W/2; G.opp.x=G.opp.tx=W/2;
