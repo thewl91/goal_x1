@@ -389,7 +389,7 @@
       function startCountdownUI(oppName, startAtMs, onDone){
         appState="countdown"; $("count-vs").textContent=me.name+"  ×  "+oppName; openModal("modal-countdown");
         let lastShown=null;
-        const iv=setInterval(()=>{ const remain=Math.ceil((startAtMs-Date.now())/1000); if(remain!==lastShown&&remain>0){ lastShown=remain; const el=$("count-num"); el.textContent=remain; el.style.fontSize=""; el.style.animation="none"; void el.offsetWidth; el.style.animation=""; sndCount(false); } if(Date.now()>=startAtMs){ clearInterval(iv); const el=$("count-num"); el.textContent="VALENDO!"; el.style.fontSize="clamp(3rem,13vw,5.5rem)"; sndCount(true); setTimeout(()=>{ closeModal("modal-countdown"); el.style.fontSize=""; onDone&&onDone(); },550); } },120);
+        const iv=setInterval(()=>{ const remain=Math.ceil((startAtMs-serverNow())/1000); if(remain!==lastShown&&remain>0){ lastShown=remain; const el=$("count-num"); el.textContent=remain; el.style.fontSize=""; el.style.animation="none"; void el.offsetWidth; el.style.animation=""; sndCount(false); } if(serverNow()>=startAtMs){ clearInterval(iv); const el=$("count-num"); el.textContent="VALENDO!"; el.style.fontSize="clamp(3rem,13vw,5.5rem)"; sndCount(true); setTimeout(()=>{ closeModal("modal-countdown"); el.style.fontSize=""; onDone&&onDone(); },550); } },120);
       }
 
       // Convidado: a posição do próprio jogador é local (toque). O eco do Firebase
@@ -434,7 +434,7 @@
         if(G.isHost){ G.me.y=G.me.ty=H-PAD_OFF; G.opp.y=G.opp.ty=PAD_OFF; } else { G.me.y=G.me.ty=PAD_OFF; G.opp.y=G.opp.ty=H-PAD_OFF; }
         G.me.x=G.me.tx=W/2; G.opp.x=G.opp.tx=W/2;
         G.scoreMe=0; G.scoreOpp=0; G.timeLeft=m.duration||settings.duration;
-        if(G.isHost){ resetPositions(Math.random()<.5?1:-1); FB.matchesRef.child(mid).update({state:"playing",timeLeft:G.timeLeft,ball:{x:G.ball.x,y:G.ball.y,vx:0,vy:0},hostPos:{x:360,y:H-PAD_OFF},guestPos:{x:360,y:PAD_OFF}}); }
+        if(G.isHost){ resetPositions(Math.random()<.5?1:-1); G.serveAt=performance.now()+1500; FB.matchesRef.child(mid).update({state:"playing",timeLeft:G.timeLeft,ball:{x:G.ball.x,y:G.ball.y,vx:0,vy:0},hostPos:{x:360,y:H-PAD_OFF},guestPos:{x:360,y:PAD_OFF}}); }
         $("hud-me-name").textContent=me.name+" (você)"+(G.isHost?" • host":"");
         $("hud-opp-name").textContent=currentOpponent?currentOpponent.name:"Adversário";
         $("game-hint").textContent= G.isHost? "Você defende o gol de BAIXO. Arraste para os lados para mover sua barrinha — onde a bola bate nela define o ângulo do chute!" : "Você defende o gol de BAIXO. Arraste para os lados para mover sua barrinha — onde a bola bate nela define o ângulo do chute!";
@@ -464,17 +464,14 @@
       // dele. Prevê com a velocidade que o convidado envia junto e limita
       // o avanço a 0,25 s, dentro da metade do convidado. Só a colisão usa
       // a previsão; o desenho continua na posição recebida.
-      function oppHitPos(){ const o=G.opp; if(G.mode!=="online"||!G.isHost||!o.rxAt) return o; let lead;
-        if(o.rxT){ const ageS=(serverNow()-o.rxT)/1000; if(ageS>0.5) return o; lead=Math.min(Math.max(ageS,0),0.30); }
-        else { const age=(performance.now()-o.rxAt)/1000; if(age>0.5) return o; lead=Math.min(age+0.06,0.25); }
-        const tx=(typeof o.rtx==="number")?o.rtx:o.rx; const dx=tx-o.rx;
-        const spd=Math.min(2600,Math.abs(o.rvx||0)); let px=o.rx;
-        if(Math.abs(dx)>1&&spd>0) px=o.rx+Math.max(-spd*lead,Math.min(spd*lead,dx));
+      function oppHitPos(){ const o=G.opp; if(G.mode!=="online"||!G.isHost) return o;
+        const tx=(typeof o.rtx==="number")?o.rtx:o.x;
+        const px=o.x+Math.max(-70,Math.min(70,tx-o.x));
         const half=PAD_W/2; return {x:Math.max(M+half,Math.min(W-M-half,px)),y:o.y,vx:o.rvx||0,vy:0}; }
       function hitBar(p,isTop,bonus){ const b=G.ball,half=PAD_W/2+(bonus||0);
         const yFace=isTop? p.y+PAD_H/2 : p.y-PAD_H/2;
         const coming=isTop? b.vy<0 : b.vy>0; if(!coming) return;
-        const crossed=isTop? (b.y-b.r<=yFace && b.y>yFace-46) : (b.y+b.r>=yFace && b.y<yFace+46);
+        const crossed=isTop? (b.y-b.r<=yFace+6 && b.y>yFace-70) : (b.y+b.r>=yFace-6 && b.y<yFace+70);
         if(!crossed||Math.abs(b.x-p.x)>half+b.r) return;
         b.y=isTop? yFace+b.r : yFace-b.r;
         const offset=Math.max(-1,Math.min(1,(b.x-p.x)/half));
@@ -501,17 +498,17 @@
       }
       function stepBall(dt){ const b=G.ball; const now=performance.now(); if(now<G.serveAt) return;
         if(b.vx===0&&b.vy===0){ const ang=Math.random()*.7-.35; const sp=430*settings.ballSpeed; b.vx=Math.sin(ang)*sp; b.vy=Math.cos(ang)*sp*G.serveDir; }
-        const sub=3,sdt=dt/sub;
+        const sub=6,sdt=dt/sub;
         for(let i=0;i<sub;i++){ b.x+=b.vx*sdt; b.y+=b.vy*sdt;
           if(b.x<M+b.r){b.x=M+b.r;b.vx=Math.abs(b.vx);sndBounce()}
           if(b.x>W-M-b.r){b.x=W-M-b.r;b.vx=-Math.abs(b.vx);sndBounce()}
-          hitBar(G.me,false); hitBar(oppHitPos(),true,(G.mode==="online"&&G.isHost)?46:0);
+          hitBar(G.me,false); hitBar(oppHitPos(),true,(G.mode==="online"&&G.isHost)?34:0);
           const inMouth=Math.abs(b.x-W/2)<goalHalf()-4;
           if(b.y-b.r<=M){ if(inMouth){ if(b.y<M-14){ onGoal(true); return; } } else { b.y=M+b.r; b.vy=Math.abs(b.vy); sndBounce(); } }
           if(b.y+b.r>=H-M){ if(inMouth){ if(b.y>H-M+14){ onGoal(false); return; } } else { b.y=H-M-b.r; b.vy=-Math.abs(b.vy); sndBounce(); } } }
         b.trail.unshift({x:b.x,y:b.y}); if(b.trail.length>9)b.trail.pop(); }
       function writeMatchState(force){
-        if(!FB.db||!currentMatchId||!G.isHost) return; const now=performance.now(); if(!force&&now-G.lastWrite<33) return; G.lastWrite=now;
+        if(!FB.db||!currentMatchId||!G.isHost) return; const now=performance.now(); if(!force&&now-G.lastWrite<25) return; G.lastWrite=now;
         const m=G.match||{}; const scoreHost=G.scoreMe, scoreGuest=G.scoreOpp; // host: me=host
         // guestPos SÓ é escrita pelo host durante a saída (serve), para o
         // convidado reiniciar na posição inicial após gol/início (o snap dele
@@ -525,7 +522,7 @@
         FB.matchesRef.child(currentMatchId).update(upd);
       }
       function writeGuestPos(){
-        if(!FB.db||!currentMatchId||G.isHost) return; const now=performance.now(); if(now-G.lastGuestWrite<30) return;
+        if(!FB.db||!currentMatchId||G.isHost) return; const now=performance.now(); if(now-G.lastGuestWrite<20) return;
         // velocidade do alvo (o dedo): o host extrapola o alvo com ela
         const dtW=Math.max(1,now-G.lastGuestWrite)/1000;
         const tvx=Math.max(-2500,Math.min(2500,Math.round((G.me.tx-G.lastGuestTx)/dtW))), tvy=Math.max(-2500,Math.min(2500,Math.round((G.me.ty-G.lastGuestTy)/dtW)));
@@ -546,11 +543,11 @@
           o.x+=(px-o.x)*k; o.y+=(py-o.y)*k;
         }
         if(!G.isHost&&G.ballSnap){
-          const bs=G.ballSnap, age=Math.min(.15,(now-bs.at)/1000);
+          const bs=G.ballSnap, age=Math.min(.22,(now-bs.at)/1000+.05);
           let px=bs.x+bs.vx*age, py=bs.y+bs.vy*age;
           px=Math.max(M+G.ball.r,Math.min(W-M-G.ball.r,px));
-          py=Math.max(M+G.ball.r,Math.min(H-M-G.ball.r,py));
-          const k=1-Math.exp(-dt*20);
+          py=Math.max(-10,Math.min(H+10,py));
+          const k=1-Math.exp(-dt*30);
           G.ball.x+=(px-G.ball.x)*k; G.ball.y+=(py-G.ball.y)*k;
         }
       }
