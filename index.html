@@ -490,8 +490,11 @@
         const half=PAD_W/2; return {x:Math.max(M+half,Math.min(W-M-half,px)),y:o.y,vx:o.rvx||0,vy:0}; }
       function hitBar(p,isTop,bonus){ const b=G.ball,half=PAD_W/2+(bonus||0);
         const yFace=isTop? p.y+PAD_H/2 : p.y-PAD_H/2;
-        const coming=isTop? b.vy<0 : b.vy>0; if(!coming) return;
-        const crossed=isTop? (b.y-b.r<=yFace+10 && b.y>yFace-88) : (b.y+b.r>=yFace-10 && b.y<yFace+88);
+        const coming=isTop? b.vy<0 : b.vy>0;
+        // salvada mesmo se a bola ja passou da barrinha (atraso da rede/traves):
+        // enquanto nao cruzou a linha do gol e esta no alcance, quica de volta
+        const crossed=isTop? (b.y-b.r<=yFace+10 && b.y>M+6) : (b.y+b.r>=yFace-10 && b.y<H-M-6);
+        if(!coming && !(isTop? b.y<yFace : b.y>yFace)) return;
         if(!crossed||Math.abs(b.x-p.x)>half+b.r) return;
         b.y=isTop? yFace+b.r : yFace-b.r;
         const offset=Math.max(-1,Math.min(1,(b.x-p.x)/half));
@@ -524,8 +527,8 @@
           if(b.x>W-M-b.r){b.x=W-M-b.r;b.vx=-Math.abs(b.vx);sndBounce()}
           hitBar(G.me,false,14); hitBar(oppHitPos(),true,(G.mode==="online"&&G.isHost)?46:14);
           const inMouth=Math.abs(b.x-W/2)<goalHalf()-4;
-          if(b.y-b.r<=M){ if(inMouth){ if(b.y<M-14){ onGoal(true); return; } } else { b.y=M+b.r; b.vy=Math.abs(b.vy); sndBounce(); } }
-          if(b.y+b.r>=H-M){ if(inMouth){ if(b.y>H-M+14){ onGoal(false); return; } } else { b.y=H-M-b.r; b.vy=-Math.abs(b.vy); sndBounce(); } } }
+          if(b.y-b.r<=M){ if(inMouth){ if(b.y<M-14){ onGoal(true); return; } } else { b.y=M+b.r; b.vy=Math.abs(b.vy); if(Math.abs(b.x-W/2)<goalHalf()+26) b.vx+=(b.x<W/2?-1:1)*160; sndBounce(); } }
+          if(b.y+b.r>=H-M){ if(inMouth){ if(b.y>H-M+14){ onGoal(false); return; } } else { b.y=H-M-b.r; b.vy=-Math.abs(b.vy); if(Math.abs(b.x-W/2)<goalHalf()+26) b.vx+=(b.x<W/2?-1:1)*160; sndBounce(); } } }
         b.trail.unshift({x:b.x,y:b.y}); if(b.trail.length>9)b.trail.pop(); }
       function writeMatchState(force){
         if(!FB.db||!currentMatchId||!G.isHost) return; const now=performance.now(); if(!force&&now-G.lastWrite<25) return; G.lastWrite=now;
