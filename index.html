@@ -163,7 +163,7 @@
 
       /* ================= FIREBASE ================= */
       const FB={db:null,connected:false,offset:0,playersRef:null,challengesRef:null,matchesRef:null,configRef:null,myRef:null,listening:false};
-      let playersCache={}; // id -> {nome,status,vitorias,lastSeen}
+      let playersCache={}; let rankingCache={}; // id -> {nome,status,vitorias,lastSeen}
       let serverNow=()=>Date.now()+FB.offset;
       function parseConfigText(txt){
         txt=(txt||"").trim(); if(!txt) return null;
@@ -189,7 +189,7 @@
           firebase.initializeApp(cfg);
           FB.db=firebase.database();
           const base=FB.db.ref(CONFIG.roomPath);
-          FB.playersRef=base.child("jogadores"); FB.challengesRef=base.child("desafios"); FB.matchesRef=base.child("partidas"); FB.configRef=base.child("config"); FB.myRef=FB.playersRef.child(myId);
+          FB.playersRef=base.child("jogadores"); FB.challengesRef=base.child("desafios"); FB.matchesRef=base.child("partidas"); FB.configRef=base.child("config"); FB.rankingRef=base.child("ranking"); FB.myRef=FB.playersRef.child(myId);
           FB.db.ref(".info/serverTimeOffset").on("value",s=>{FB.offset=s.val()||0});
           FB.db.ref(".info/connected").on("value",s=>{FB.connected=!!s.val(); setFbStatus(); if(FB.connected&&me.name&&appState!=="login") fbJoinPresence();});
           attachFirebaseListeners();
@@ -203,6 +203,7 @@
         if(FB.listening||!FB.db) return; FB.listening=true;
         FB.configRef.on("value",s=>{const v=s.val(); if(!v) return; settings.duration=v.duration||settings.duration; settings.ballSpeed=v.ballSpeed||settings.ballSpeed; settings.goalSize=v.goalSize||settings.goalSize; if(typeof v.sound==="boolean") settings.sound=v.sound; if(appState==="lobby") renderLobby();});
         FB.playersRef.on("value",s=>{playersCache=s.val()||{}; if(appState==="lobby") renderLobby();});
+        FB.rankingRef.on("value",s=>{rankingCache=s.val()||{}; if(appState==="lobby") renderLobby();});
         // desafios para mim
         FB.challengesRef.on("value",s=>{
           const all=s.val()||{};
@@ -235,6 +236,14 @@
           // desafio que eu aceitei: host cria a partida e grava matchId
           if(acceptedChallengeId&&all[acceptedChallengeId]&&all[acceptedChallengeId].matchId){ const mid=all[acceptedChallengeId].matchId; acceptedChallengeId=null; joinMatch(mid,false); }
         });
+      }
+      function chaveNome(n){ return String(n||"?").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"jogador"; }
+      function gravarVitoriaRanking(nome){
+        if(!FB.db||!FB.rankingRef||!nome) return;
+        const ref=FB.rankingRef.child(chaveNome(nome));
+        ref.child("nome").set(nome);
+        ref.child("vitorias").transaction(v=>(v||0)+1);
+        ref.child("atualizadoEm").set(firebase.database.ServerValue.TIMESTAMP);
       }
       function fbJoinPresence(){
         if(!FB.db||!me.name) return;
@@ -299,9 +308,13 @@
       }
       function renderRanking(useReal){
         let rows;
-        if(useReal){ rows=realPlayers().map(p=>({name:p.name+(p.id===myId?" (você)":""),wins:p.wins})); if(!rows.some(r=>r.name.includes("(você)"))&&me.name) rows.push({name:me.name+" (você)",wins:me.wins}); }
+        if(useReal){ const mapa={};
+          Object.values(rankingCache).forEach(r=>{ if(r&&r.nome) mapa[chaveNome(r.nome)]={name:r.nome,wins:r.vitorias||0}; });
+          realPlayers().forEach(p=>{ const k=chaveNome(p.name); if(!mapa[k]) mapa[k]={name:p.name,wins:p.wins}; else mapa[k].wins=Math.max(mapa[k].wins,p.wins); });
+          rows=Object.values(mapa).map(r=>({name:r.name+(chaveNome(r.name)===chaveNome(me.name)?" (você)":""),wins:r.wins}));
+          if(me.name&&!rows.some(r=>r.name.includes("(você)"))) rows.push({name:me.name+" (você)",wins:me.wins}); }
         else rows=[{name:me.name+" (você)",wins:me.wins}].concat(bots.map(b=>({name:b.name,wins:b.wins})));
-        rows.sort((a,b)=>b.wins-a.wins); rows=rows.slice(0,8);
+        rows.sort((a,b)=>b.wins-a.wins); rows=rows.slice(0,10);
         const ul=$("rank-list"); ul.innerHTML="";
         rows.forEach((r,i)=>{const li=document.createElement("li"); const pos=document.createElement("span"); pos.className="pos"; pos.textContent=i+1; const who=document.createElement("span"); who.className="who"; who.textContent=r.name; const w=document.createElement("span"); w.className="wins"; w.textContent=r.wins+(r.wins===1?" vitória":" vitórias"); li.appendChild(pos); li.appendChild(who); li.appendChild(w); ul.appendChild(li);});
         if(!rows.length) ul.innerHTML="<li><span class='who' style='color:var(--muted)'>Ninguém ainda — seja o primeiro!</span></li>";
@@ -656,7 +669,7 @@
         G.finishedHandled=true;
         if(FB.db){
           if(G.isHost){ FB.matchesRef.child(currentMatchId).update(finish); }
-          else { FB.matchesRef.child(currentMatchId).update({...finish,winRecorded:true}); FB.playersRef.child(myId).child("vitorias").transaction(v=>(v||0)+1); }
+          else { FB.matchesRef.child(currentMatchId).update({...finish,winRecorded:true}); FB.playersRef.child(myId).child("vitorias").transaction(v=>(v||0)+1); gravarVitoriaRanking(me.name); }
         }
         handleOnlineFinished(finish);
       }
@@ -681,7 +694,7 @@
         else if(myScore<opScore){ title="Derrota"; text=oppName+" venceu por "+opScore+" × "+myScore+". Chame a revanche!"; }
         else { title="Empate!"; text="Tudo igual: "+myScore+" × "+opScore+" contra "+oppName+". Que tal uma revanche?"; }
         // host grava a vitória no ranking uma única vez
-        if(G.isHost&&m.winnerId&&!m.winRecorded&&FB.db){ FB.playersRef.child(m.winnerId).child("vitorias").transaction(v=>(v||0)+1); try{ FB.matchesRef.child(currentMatchId).update({winRecorded:true}); }catch(e){} }
+        if(G.isHost&&m.winnerId&&!m.winRecorded&&FB.db){ FB.playersRef.child(m.winnerId).child("vitorias").transaction(v=>(v||0)+1); gravarVitoriaRanking(m.winnerId===myId?me.name:(currentOpponent?currentOpponent.name:null)); try{ FB.matchesRef.child(currentMatchId).update({winRecorded:true}); }catch(e){} }
         if(FB.db) setMyStatus("idle");
         appState="result"; $("result-title").textContent=title; $("result-score").textContent=me.name+"  "+myScore+" × "+opScore+"  "+oppName; $("result-text").textContent=text; showScreen("result");
         // limpa listener da partida ao sair da tela é feito no voltar
